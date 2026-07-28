@@ -23,12 +23,16 @@ So this is a single Python script with **zero external dependencies**. Run it, a
 ## Features
 
 - Ranked results (0–100 score, Excellent / Good / Poor / Blocked) combining resolution, ping loss, latency, and content validity
+- **Provider range scanning** — 29 Iranian ISP/provider CIDR blocks (657 ranges) built in. Pick one or more, choose sequential (drag to set scan priority) or random order, cap total IPs scanned, and it samples candidate DNS servers straight out of those ranges
 - **Stress test mode** — repeats the full test across multiple stages with a delay in between, and reports a stability score, so you can catch a resolver that works once and then drops
+- **Pause / resume** mid-scan
+- English / فارسی UI with a first-run language picker and a VPN/proxy/DNS reminder before you start
 - Hover-to-copy chips for both DNS servers and resolved IPs
 - One-click **Copy DNS servers**, **Copy results**, CSV export, JSON export
 - **Snapshot Result** — renders a shareable PNG of your top 10 DNS servers with score bars and a mini overview chart
 - Live animated background that reacts to test results as they stream in
 - Filter by domain or status (working only / excellent only / top 10)
+- Compact results table — every column fits on screen on desktop, no horizontal scrolling
 
 ## Quick start
 

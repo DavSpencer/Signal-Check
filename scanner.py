@@ -16,9 +16,165 @@ import time
 import uuid
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from concurrent.futures import ThreadPoolExecutor
 
 TELEGRAM_CHANNEL = '@MicroLab_SecZero'
+MAX_SCAN_SERVERS = 1000
+
+DNS_RANGE_PROVIDERS = [
+    {'name': 'Iran Information Technology Company PJSC', 'ranges': [
+        '2.179.56.0/22', '2.179.168.0/24', '2.180.254.0/23', '2.181.184.0/22', '2.181.192.0/23', '2.181.222.0/23', '2.182.40.0/22', '2.182.172.0/24',
+        '2.182.174.0/24', '2.182.255.0/24', '2.183.56.0/22', '2.185.254.0/23', '2.187.64.0/19', '2.187.252.0/24', '2.187.253.0/24', '2.187.254.0/23',
+        '2.188.2.0/23', '2.188.4.0/24', '2.188.6.0/24', '2.188.8.0/24', '2.188.10.0/24', '2.188.12.0/22', '2.188.18.0/23', '2.188.20.0/24',
+        '2.188.24.0/22', '2.188.28.0/23', '2.188.31.0/24', '2.188.48.0/21', '2.188.56.0/22', '2.188.60.0/23', '2.188.64.0/21', '2.188.77.0/24',
+        '2.188.78.0/23', '2.188.178.0/24', '2.188.181.0/24', '2.188.186.0/24', '2.188.191.0/24', '2.189.0.0/24', '2.189.4.0/23', '2.189.7.0/24',
+        '2.189.26.0/23', '2.189.45.0/24', '2.189.59.0/24', '2.189.61.0/24', '2.189.62.0/23', '2.189.75.0/24', '2.189.76.0/22', '2.189.186.0/24',
+        '2.189.189.0/24', '78.38.237.0/24', '78.38.239.0/24', '78.38.240.0/23', '78.38.242.0/24', '78.38.244.0/23', '78.38.247.0/24', '78.38.255.0/24',
+        '78.39.128.0/24', '78.39.152.0/24', '80.191.24.0/24', '85.185.45.0/24', '195.146.32.0/20', '195.146.48.0/23', '195.146.51.0/24', '195.146.52.0/22',
+        '195.146.56.0/23', '195.146.58.0/24', '195.146.59.0/24', '195.146.60.0/23', '195.146.62.0/24', '217.218.127.0/24', '217.218.155.0/24', '217.218.165.0/24',
+    ]},
+    {'name': 'Telecommunication Infrastructure Company', 'ranges': [
+        '2.188.0.0/23', '2.188.5.0/24', '2.188.7.0/24', '2.188.9.0/24', '2.188.11.0/24', '2.188.16.0/23', '2.188.21.0/24', '2.188.22.0/23',
+        '2.188.30.0/24', '2.188.44.0/22', '2.188.62.0/23', '2.188.76.0/24', '2.188.80.0/20', '2.188.96.0/19', '2.188.128.0/19', '2.188.176.0/23',
+        '2.188.179.0/24', '2.188.180.0/24', '2.188.182.0/23', '2.188.184.0/23',
+    ]},
+    {'name': 'Mobin Net Communication Company', 'ranges': [
+        '2.188.32.0/21', '5.201.128.0/19', '5.201.160.0/21', '5.201.168.0/22', '5.201.174.0/23', '5.201.176.0/20', '37.98.68.0/22', '37.98.72.0/21',
+        '37.98.112.0/21', '37.156.16.0/21', '37.156.24.0/22', '37.156.28.0/23', '37.156.30.0/23', '45.83.12.0/22', '45.95.88.0/22', '45.143.252.0/22',
+        '45.248.164.0/22', '46.36.100.0/23', '46.36.102.0/24', '46.36.106.0/24', '178.131.0.0/18', '178.131.64.0/19', '178.131.96.0/20', '178.131.112.0/21',
+        '178.131.128.0/18', '185.22.30.0/23', '185.49.106.0/23', '185.103.84.0/22', '185.135.228.0/22', '185.136.100.0/22', '185.162.40.0/22', '185.175.76.0/22',
+        '185.176.32.0/22', '185.182.220.0/22', '185.255.98.0/23', '188.211.0.0/20', '188.212.240.0/21',
+    ]},
+    {'name': 'Respina Networks & Beyond PJSC', 'ranges': [
+        '2.188.40.0/22', '2.188.72.0/22', '2.188.160.0/21', '2.188.170.0/24', '2.188.192.0/19', '2.188.224.0/22', '2.188.228.0/24', '2.188.230.0/23',
+        '2.188.232.0/23', '2.188.235.0/24', '2.188.236.0/23', '2.188.239.0/24', '2.189.64.0/22', '2.189.84.0/22', '2.189.88.0/21', '2.189.160.0/21',
+        '2.189.170.0/23', '2.189.172.0/22', '5.160.0.0/21', '5.160.8.0/23', '5.160.12.0/23', '5.160.14.0/24', '5.160.16.0/21', '5.160.24.0/22',
+        '5.160.28.0/23', '5.160.31.0/24', '5.160.32.0/21', '5.160.40.0/22', '5.160.44.0/23', '5.160.48.0/22', '5.160.52.0/23', '5.160.54.0/24',
+        '5.160.56.0/21', '5.160.64.0/19', '5.160.96.0/21', '5.160.104.0/22', '5.160.108.0/23', '5.160.112.0/20', '5.160.128.0/22', '5.160.133.0/24',
+        '5.160.134.0/23', '5.160.136.0/21', '46.209.0.0/19', '46.209.40.0/21', '46.209.48.0/20', '46.209.64.0/18', '46.209.128.0/17', '77.104.64.0/20',
+        '77.104.80.0/21', '77.104.88.0/22', '81.12.0.0/21', '87.107.16.0/22', '92.242.192.0/19', '95.38.96.0/21', '95.38.104.0/22',
+    ]},
+    {'name': 'Afranet', 'ranges': [
+        '31.14.112.0/20', '31.47.32.0/19', '46.38.144.0/24', '46.102.128.0/20', '78.109.192.0/20', '79.175.128.0/18', '80.75.0.0/20', '81.90.144.0/20',
+        '86.104.32.0/20', '93.113.224.0/20', '185.3.125.0/24', '185.3.126.0/23', '217.11.16.0/20',
+    ]},
+    {'name': 'Tose\'h Fanavari Ertebabat Pasargad Arian Co. PJS', 'ranges': [
+        '5.200.64.0/19', '31.24.200.0/21', '31.25.104.0/21', '31.217.208.0/21', '37.19.80.0/20', '37.32.36.0/22', '37.114.192.0/18', '37.191.75.0/24',
+        '37.191.76.0/22', '37.191.80.0/21', '37.191.88.0/22', '37.191.92.0/22', '37.221.0.0/18', '37.235.16.0/20', '45.128.140.0/22', '45.140.228.0/22',
+        '45.144.124.0/22', '45.156.180.0/22', '45.156.192.0/22', '46.32.0.0/22', '46.32.4.0/24', '46.32.5.0/24', '46.32.6.0/23', '46.32.9.0/24',
+        '46.32.10.0/23', '46.32.12.0/23', '46.32.14.0/24', '46.32.15.0/24', '46.32.16.0/20', '46.34.164.0/22', '46.34.168.0/21', '78.111.8.0/21',
+        '78.154.32.0/19', '78.158.160.0/22', '79.132.200.0/22', '80.71.112.0/24', '80.253.128.0/20', '81.29.240.0/23', '81.91.144.0/20', '85.198.48.0/20',
+        '109.201.0.0/19', '109.230.64.0/21', '176.221.64.0/24', '178.248.40.0/21', '185.4.16.0/22', '185.12.60.0/23', '185.21.68.0/22', '185.21.76.0/22',
+        '185.30.76.0/22', '185.40.240.0/22', '185.45.188.0/22', '185.70.60.0/22', '188.75.64.0/22', '188.121.128.0/19', '188.136.130.0/24', '213.176.20.0/22',
+        '213.195.0.0/20', '213.207.192.0/20', '217.66.192.0/22', '217.146.208.0/20',
+    ]},
+    {'name': 'AbrArvan CDN and IaaS', 'ranges': [
+        '5.253.24.0/22', '37.32.0.0/23', '37.32.2.0/24', '37.32.4.0/22', '37.32.8.0/21', '37.32.16.0/20', '37.152.176.0/20', '45.82.136.0/22',
+        '94.101.176.0/20', '128.0.105.0/24', '185.74.165.0/24', '185.97.116.0/22', '185.206.92.0/22', '185.220.224.0/23', '185.220.227.0/24', '185.226.116.0/22',
+        '185.228.236.0/23', '185.228.238.0/24', '185.231.180.0/22', '185.239.104.0/22', '188.121.96.0/19', '188.213.196.0/22',
+    ]},
+    {'name': 'Parsan Lin Co. PJS', 'ranges': [
+        '31.214.146.0/23', '31.214.168.0/21', '31.214.228.0/22', '31.214.248.0/22', '31.214.255.0/24', '37.10.64.0/23', '37.10.66.0/23', '37.10.109.0/24',
+        '37.228.136.0/22', '46.41.192.0/18', '46.167.128.0/19', '77.77.64.0/18', '82.99.192.0/19', '82.99.225.0/24', '82.99.226.0/23', '82.99.228.0/22',
+        '82.99.232.0/21', '82.99.240.0/20', '95.156.236.0/23', '95.156.252.0/22', '109.230.200.0/24', '134.255.200.0/22', '185.10.71.0/24', '185.13.228.0/22',
+        '185.192.112.0/23', '185.192.114.0/24',
+    ]},
+    {'name': 'Farahoosh Dena PLC', 'ranges': [
+        '31.170.48.0/22', '31.170.52.0/23', '31.170.54.0/24', '31.170.56.0/21', '37.49.148.0/24', '94.74.128.0/21', '94.74.136.0/24', '94.74.138.0/23',
+        '94.74.141.0/24', '94.74.142.0/23', '94.74.144.0/24', '94.74.146.0/24', '94.74.148.0/22', '94.74.160.0/22', '94.74.165.0/24', '94.74.166.0/23',
+        '94.74.168.0/23', '94.74.170.0/24', '94.74.172.0/24', '94.74.174.0/23', '94.74.176.0/21', '94.74.186.0/24', '94.74.188.0/22', '176.46.134.0/24',
+        '176.46.138.0/23', '176.46.141.0/24', '176.46.152.0/24', '176.46.155.0/24', '176.46.157.0/24', '176.46.158.0/24',
+    ]},
+    {'name': 'GOSTARESH-E-ERTEBATAT-E MABNA COMPANY', 'ranges': [
+        '31.184.128.0/23', '31.184.132.0/22', '31.184.136.0/21', '31.184.144.0/24', '31.184.146.0/23', '31.184.148.0/22', '31.184.152.0/21', '31.184.160.0/22',
+        '31.184.165.0/24', '31.184.168.0/22', '31.184.173.0/24', '31.184.174.0/24', '31.184.176.0/20', '37.130.200.0/22', '91.241.20.0/23', '178.252.128.0/20',
+        '178.252.144.0/22', '178.252.148.0/23', '178.252.151.0/24', '178.252.152.0/21', '178.252.160.0/19', '185.115.148.0/22',
+    ]},
+    {'name': 'Khalij Fars Ettela Resan LTD', 'ranges': [
+        '5.23.112.0/21', '95.130.56.0/21', '109.72.192.0/20', '109.238.176.0/20', '164.138.204.0/24', '176.67.64.0/20', '185.11.176.0/22', '185.193.208.0/22',
+        '185.214.36.0/22', '185.226.132.0/22', '185.246.4.0/22',
+    ]},
+    {'name': 'Faraso Samaneh Pasargad Ltd.', 'ranges': [
+        '5.63.8.0/22', '5.63.12.0/23', '5.63.14.0/24', '14.102.14.0/24', '45.89.236.0/22', '45.135.240.0/24', '45.135.243.0/24', '61.14.229.0/24',
+        '158.58.184.0/21', '185.2.12.0/22', '185.179.90.0/24', '194.62.17.0/24', '195.226.223.0/24', '212.18.108.0/24',
+    ]},
+    {'name': 'Sefroyek Pardaz Engineering PJSC', 'ranges': [
+        '5.1.43.0/24', '37.32.32.0/22', '37.75.243.0/24', '37.75.244.0/22', '45.9.252.0/23', '45.9.254.0/24', '45.87.4.0/23', '45.140.224.0/22',
+        '46.28.72.0/22', '46.28.76.0/23', '46.28.79.0/24', '78.110.120.0/22', '80.71.149.0/24', '80.249.112.0/23', '80.249.114.0/24', '84.47.224.0/21',
+        '85.133.140.0/24', '85.133.239.0/24', '85.198.24.0/22', '88.135.36.0/22', '91.236.168.0/23', '91.247.171.0/24', '152.89.44.0/22', '158.255.78.0/24',
+        '185.18.212.0/22', '185.36.228.0/24', '185.51.200.0/22', '185.58.240.0/22', '185.112.149.0/24', '185.112.150.0/23', '185.121.128.0/22', '185.128.136.0/22',
+        '185.141.104.0/22', '185.141.132.0/22', '185.170.8.0/24', '185.171.54.0/23', '185.173.129.0/24', '185.173.130.0/24', '185.182.248.0/22', '185.206.231.0/24',
+        '185.213.195.0/24', '185.233.131.0/24', '185.234.14.0/24', '185.235.245.0/24', '185.252.200.0/24', '188.209.152.0/23', '195.110.38.0/23', '195.211.44.0/22',
+        '212.16.71.0/24', '212.80.31.0/24', '217.172.120.0/21',
+    ]},
+    {'name': 'Fanava Group', 'ranges': [
+        '78.157.33.0/24', '89.221.84.0/22', '89.221.95.0/24', '95.38.0.0/21', '95.38.10.0/23', '95.38.13.0/24', '95.38.15.0/24', '95.38.16.0/21',
+        '95.38.24.0/22', '95.38.29.0/24', '95.38.30.0/24', '95.38.32.0/22', '95.38.39.0/24', '95.38.40.0/24', '95.38.42.0/24', '95.38.44.0/24',
+        '95.38.46.0/23', '95.38.48.0/21', '95.38.56.0/23', '95.38.59.0/24', '95.38.60.0/22', '95.38.64.0/22', '95.38.68.0/24', '95.38.73.0/24',
+        '95.38.75.0/24', '95.38.76.0/23', '95.38.78.0/24', '95.38.81.0/24', '95.38.82.0/23', '95.38.84.0/22', '95.38.88.0/22', '95.38.94.0/23',
+        '95.38.110.0/23', '95.38.112.0/21', '95.38.122.0/23', '95.38.124.0/22', '95.38.160.0/21', '95.38.176.0/20', '95.38.192.0/23', '95.38.196.0/24',
+        '95.38.199.0/24', '95.38.220.0/22', '95.38.224.0/24', '95.38.226.0/23', '95.38.228.0/22', '95.38.232.0/21', '95.38.252.0/23', '95.38.255.0/24',
+        '185.20.161.0/24', '185.20.162.0/23',
+    ]},
+    {'name': 'Hamara System Tabriz Engineering Company', 'ranges': [
+        '46.245.0.0/18', '212.120.192.0/19',
+    ]},
+    {'name': 'University of Tehran', 'ranges': [
+        '80.66.176.0/20', '185.197.112.0/22', '188.118.64.0/18',
+    ]},
+    {'name': 'Datak Company LLC', 'ranges': [
+        '81.91.128.0/20', '91.184.80.0/20', '109.162.128.0/18', '109.162.192.0/19', '109.162.224.0/20', '213.207.208.0/20', '213.207.240.0/20',
+    ]},
+    {'name': 'Sepanta Communication Development Co. Ltd', 'ranges': [
+        '85.133.128.0/21', '85.133.136.0/22', '85.133.141.0/24', '85.133.142.0/24', '85.133.144.0/22', '85.133.148.0/23', '85.133.150.0/24', '85.133.152.0/24',
+        '85.133.154.0/23', '85.133.156.0/22', '85.133.164.0/23', '85.133.167.0/24', '85.133.168.0/24', '85.133.171.0/24', '85.133.172.0/23', '85.133.175.0/24',
+        '85.133.176.0/20', '85.133.192.0/24', '85.133.209.0/24', '85.133.210.0/23', '85.133.212.0/23', '85.133.222.0/23', '85.133.226.0/24', '85.133.231.0/24',
+        '85.133.232.0/24', '85.133.235.0/24', '85.133.244.0/24', '85.133.251.0/24', '85.133.255.0/24',
+    ]},
+    {'name': 'Institute for Research in Fundamental Sciences', 'ranges': [
+        '46.38.129.0/24', '46.38.131.0/24', '79.127.65.0/24', '81.12.12.0/24', '87.107.116.0/23', '94.184.64.0/20', '94.184.80.0/22', '94.184.94.0/23',
+        '94.184.120.0/21', '94.184.136.0/22', '94.184.160.0/20', '94.184.184.0/21', '94.184.192.0/18', '185.62.232.0/22', '193.104.212.0/24', '193.189.122.0/24',
+        '193.189.123.0/24', '194.225.0.0/20', '194.225.16.0/21', '194.225.64.0/22', '194.225.68.0/23', '194.225.70.0/24', '194.225.71.0/24', '194.225.72.0/22',
+        '194.225.76.0/24', '194.225.88.0/21', '194.225.96.0/22', '194.225.100.0/24', '194.225.102.0/23', '194.225.104.0/21', '194.225.112.0/20', '194.225.128.0/23',
+        '194.225.130.0/23', '194.225.132.0/22', '194.225.136.0/21', '194.225.144.0/22', '194.225.150.0/23', '194.225.152.0/21', '194.225.160.0/22', '194.225.164.0/23',
+        '194.225.174.0/23', '194.225.176.0/21', '194.225.240.0/20', '212.16.64.0/22', '212.16.75.0/24', '212.16.82.0/23', '212.16.88.0/24', '212.16.91.0/24',
+        '212.80.3.0/24', '212.80.5.0/24', '212.80.13.0/24', '212.80.15.0/24', '212.80.16.0/24', '212.80.30.0/24',
+    ]},
+    {'name': 'Sharif University Of Technology', 'ranges': [
+        '2.189.80.0/22', '81.31.160.0/19', '94.184.128.0/21', '152.89.12.0/22', '194.225.32.0/20', '194.225.80.0/21', '213.233.160.0/19',
+    ]},
+    {'name': 'ANDISHE SABZ KHAZAR CO. P.J.S.', 'ranges': [
+        '89.144.128.0/18', '95.81.78.0/24', '109.109.32.0/19', '159.20.96.0/20', '185.56.96.0/22',
+    ]},
+    {'name': 'Bozorg Net-e Aria', 'ranges': [
+        '95.80.128.0/18', '185.57.132.0/22',
+    ]},
+    {'name': 'IRIB (Islamic Republic of Iran Broadcasting)', 'ranges': [
+        '5.160.188.0/24', '77.36.128.0/17', '91.225.52.0/24', '185.194.244.0/22',
+    ]},
+    {'name': 'Green Web Samaneh Novin PJSC', 'ranges': [
+        '5.182.44.0/23', '5.182.46.0/24', '45.159.112.0/22', '62.3.42.0/24', '85.208.253.0/24', '85.208.254.0/23', '91.247.174.0/24', '185.4.28.0/22',
+        '185.50.37.0/24', '185.50.38.0/23', '185.116.160.0/22', '185.213.164.0/25', '185.213.165.0/24', '185.213.167.0/24', '185.255.88.0/23', '185.255.90.0/24',
+        '193.141.64.0/23', '193.141.126.0/24',
+    ]},
+    {'name': 'Vandad Vira Hooman LLC', 'ranges': [
+        '45.139.10.0/23', '45.149.76.0/22', '45.159.149.0/24', '45.159.150.0/24', '62.3.41.0/24', '62.106.95.0/24', '91.212.174.0/24', '91.234.39.0/24',
+        '130.185.72.0/21', '146.19.212.0/24', '171.22.24.0/22', '176.120.16.0/24', '178.239.151.0/24', '178.239.158.0/24', '185.7.212.0/24', '185.8.172.0/22',
+        '185.19.201.0/24', '185.105.239.0/24', '185.164.72.0/23', '185.208.174.0/23', '185.231.112.0/24', '185.231.115.0/24', '185.243.48.0/24', '185.252.86.0/24',
+        '193.5.44.0/24', '194.48.198.0/24', '194.147.142.0/24', '194.180.11.0/24', '217.114.40.0/24',
+    ]},
+    {'name': 'Pejvak Ertebatat Atiyeh Roshan Company (P.J.S.)', 'ranges': [
+        '94.182.4.0/22', '185.11.68.0/22', '185.59.112.0/23', '185.83.196.0/22',
+    ]},
+    {'name': 'Noavaran Fan Avazeh (Digikala)', 'ranges': [
+        '185.188.104.0/23', '185.188.107.0/24',
+    ]},
+    {'name': 'Homaye Jahan Nama Co.', 'ranges': [
+        '185.176.56.0/22', '212.86.64.0/19',
+    ]},
+    {'name': 'Shiraz University', 'ranges': [
+        '46.209.32.0/21', '87.107.56.0/21', '87.107.176.0/21', '151.232.112.0/22', '178.173.152.0/21', '185.64.176.0/22',
+    ]},
+]
 
 def dns_encode_name(name):
     out = b""
@@ -359,30 +515,61 @@ def start_job(servers_raw, domains, rounds, timeout, concurrency, stages=1, stag
     servers = [parse_server_entry(s) for s in servers_raw if s.strip()]
     tasks = [(srv, dom) for srv in servers for dom in domains]
     total = len(tasks) * max(1, stages)
+    pause_event = threading.Event()
+    pause_event.set()
     with JOBS_LOCK:
-        JOBS[job_id] = {'queue': q, 'total': total}
+        JOBS[job_id] = {'queue': q, 'total': total, 'pause_event': pause_event}
 
-    def worker():
+    def wait_if_paused():
+        while not pause_event.is_set():
+            time.sleep(0.15)
+
+    def run_stage(stage, stages_total, done_ref, done_lock):
+        task_queue = queue.Queue()
+        for t in tasks:
+            task_queue.put(t)
+
+        def worker():
+            while True:
+                wait_if_paused()
+                try:
+                    srv, dom = task_queue.get_nowait()
+                except queue.Empty:
+                    return
+                try:
+                    res = run_single_test(srv, dom, rounds, timeout)
+                except Exception as e:
+                    res = {'server': srv.get('label', '?'), 'domain': dom, 'resolved': False,
+                           'error': str(e), 'score': 0, 'verdict': 'unresolved', 'ping': {}, 'tls': {}}
+                res['stage'] = stage
+                res['stages_total'] = stages_total
+                with done_lock:
+                    done_ref[0] += 1
+                    done_n = done_ref[0]
+                q.put({'type': 'result', 'data': res, 'done': done_n, 'total': total})
+
+        threads = [threading.Thread(target=worker, daemon=True) for _ in range(max(1, concurrency))]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+
+    def worker_main():
         q.put({'type': 'meta', 'total': total, 'stages': stages})
-        done = 0
+        done_ref = [0]
+        done_lock = threading.Lock()
         for stage in range(1, max(1, stages) + 1):
             q.put({'type': 'stage_start', 'stage': stage, 'stages': stages})
-            with ThreadPoolExecutor(max_workers=max(1, concurrency)) as pool:
-                futures = [pool.submit(run_single_test, srv, dom, rounds, timeout) for srv, dom in tasks]
-                for fut in futures:
-                    try:
-                        res = fut.result()
-                    except Exception as e:
-                        res = {'server': '?', 'domain': '?', 'resolved': False, 'error': str(e), 'score': 0, 'verdict': 'unresolved', 'ping': {}, 'tls': {}}
-                    res['stage'] = stage
-                    res['stages_total'] = stages
-                    done += 1
-                    q.put({'type': 'result', 'data': res, 'done': done, 'total': total})
+            run_stage(stage, stages, done_ref, done_lock)
             if stage < stages:
-                time.sleep(max(0.0, stage_interval))
+                waited = 0.0
+                while waited < stage_interval:
+                    wait_if_paused()
+                    time.sleep(0.15)
+                    waited += 0.15
         q.put({'type': 'done'})
 
-    threading.Thread(target=worker, daemon=True).start()
+    threading.Thread(target=worker_main, daemon=True).start()
     return job_id
 
 
@@ -408,6 +595,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header('Content-Length', str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+            return
+
+        if self.path == '/api/ranges':
+            self._send_json({'providers': DNS_RANGE_PROVIDERS})
             return
 
         if self.path.startswith('/api/stream/'):
@@ -463,9 +654,31 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 self._send_json({'error': f'bad request: {e}'}, 400)
                 return
+            if len(servers) > MAX_SCAN_SERVERS:
+                self._send_json({'error': f'too many DNS servers ({len(servers)}); limit is {MAX_SCAN_SERVERS}'}, 400)
+                return
             job_id = start_job(servers, domains, rounds, timeout, concurrency, stages, stage_interval)
             self._send_json({'job_id': job_id})
             return
+
+        if self.path.startswith('/api/pause/'):
+            job_id = self.path.rsplit('/', 1)[-1]
+            with JOBS_LOCK:
+                job = JOBS.get(job_id)
+            if job:
+                job['pause_event'].clear()
+            self._send_json({'paused': True})
+            return
+
+        if self.path.startswith('/api/resume/'):
+            job_id = self.path.rsplit('/', 1)[-1]
+            with JOBS_LOCK:
+                job = JOBS.get(job_id)
+            if job:
+                job['pause_event'].set()
+            self._send_json({'paused': False})
+            return
+
         self._send_json({'error': 'not found'}, 404)
 
 INDEX_HTML = r"""<!doctype html>
@@ -475,7 +688,7 @@ INDEX_HTML = r"""<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Signal Check — local DNS reachability tester</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#0a0f14; --panel:#10171e; --panel-2:#141d25; --line:#22313b; --line-soft:#1a252d;
@@ -485,6 +698,9 @@ INDEX_HTML = r"""<!doctype html>
     --server:#c298ff; --server-bg:rgba(194,152,255,0.09); --server-border:rgba(194,152,255,0.28);
     --mono:'IBM Plex Mono', ui-monospace, monospace; --sans:'IBM Plex Sans', system-ui, sans-serif;
   }
+  html[dir="rtl"]{ --sans:'Vazirmatn', system-ui, sans-serif; --mono:'Vazirmatn', ui-monospace, monospace; }
+  html[dir="rtl"] .server-chip, html[dir="rtl"] .ip-chip, html[dir="rtl"] code,
+  html[dir="rtl"] .rank, html[dir="rtl"] input, html[dir="rtl"] textarea { direction:ltr; unicode-bidi:isolate; }
   *{box-sizing:border-box;}
   html, body{height:100%;}
   body{margin:0; background:var(--bg); color:var(--text); font-family:var(--sans); line-height:1.45; position:relative;}
@@ -513,6 +729,35 @@ INDEX_HTML = r"""<!doctype html>
   .hint{font-size:11.5px; color:var(--text-faint); margin-top:5px;}
   .advanced summary{cursor:pointer; font-size:12.5px; color:var(--text-dim); font-family:var(--mono); margin:6px 0 12px;}
   .advanced[open] summary{margin-bottom:14px;}
+  .provider-list{max-height:260px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; background:#0c1319;}
+  .provider-item{display:flex; align-items:center; gap:10px; padding:9px 12px; border-bottom:1px solid var(--line-soft); cursor:pointer; font-size:12.5px;}
+  .provider-item:last-child{border-bottom:none;}
+  .provider-item:hover{background:#0e1620;}
+  .provider-item input[type=checkbox]{width:auto; accent-color:var(--signal); cursor:pointer;}
+  .provider-item .p-name{flex:1; color:var(--text); font-family:var(--sans);}
+  .provider-item .p-count{color:var(--text-faint); font-family:var(--mono); font-size:11px; white-space:nowrap;}
+  .provider-item.disabled{opacity:.35; cursor:not-allowed;}
+  .selected-ranges-box{margin-top:16px; border:1px solid var(--line); border-radius:8px; padding:12px; background:#0c1319;}
+  .selected-range-item{
+    display:flex; align-items:center; gap:8px; background:var(--panel); border:1px solid var(--line);
+    border-radius:6px; padding:8px 10px; margin-bottom:6px; cursor:grab; font-size:12.5px; font-family:var(--sans);
+  }
+  .selected-range-item:last-child{margin-bottom:0;}
+  .selected-range-item.dragging{opacity:.4;}
+  .selected-range-item .drag-handle{color:var(--text-faint); font-size:13px;}
+  .selected-range-item .sr-name{flex:1;}
+  .selected-range-item .sr-count{color:var(--text-faint); font-family:var(--mono); font-size:11px;}
+  .mode-toggle{display:flex; gap:6px; background:#0c1319; border:1px solid var(--line); border-radius:8px; padding:4px; margin-bottom:8px;}
+  .mode-opt{flex:1; background:transparent; border:none; border-radius:6px; color:var(--text-dim); font-family:var(--mono);
+    font-size:12.5px; font-weight:600; padding:9px 10px; cursor:pointer; transition:background .15s ease, color .15s ease;}
+  .mode-opt:hover{color:var(--text);}
+  .mode-opt.active{background:var(--signal); color:#062018;}
+  .run-row{display:flex; gap:10px; margin-top:6px;}
+  .run-row .run{margin-top:0;}
+  .pause-btn{background:transparent; border:1px solid var(--line); color:var(--text); font-family:var(--mono);
+    font-weight:600; font-size:13px; border-radius:8px; padding:13px 18px; cursor:pointer; white-space:nowrap;}
+  .pause-btn:hover{border-color:var(--amber); color:var(--amber);}
+  .pause-btn.paused{border-color:var(--signal-dim); color:var(--signal);}
   button.run{width:100%; background:var(--signal); color:#062018; border:none; border-radius:8px; font-family:var(--mono);
     font-weight:600; font-size:14.5px; letter-spacing:.02em; padding:13px 18px; cursor:pointer; margin-top:6px;}
   button.run:hover{background:#63eeb0;}
@@ -536,11 +781,13 @@ INDEX_HTML = r"""<!doctype html>
   .summary-bar{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; font-family:var(--mono); font-size:12px; color:var(--text-dim);}
   .summary-chip{display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:20px; background:#0c1319; border:1px solid var(--line);}
   .summary-chip .dot2{width:7px; height:7px; border-radius:50%;}
-  table{width:100%; border-collapse:collapse; font-size:13px; min-width:1080px;}
-  thead th{text-align:left; font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-faint);
-    padding:12px 14px; border-bottom:1px solid var(--line); background:#0c1319; position:sticky; top:0; cursor:pointer; white-space:nowrap;}
+  table{width:100%; border-collapse:collapse; font-size:12.5px; table-layout:fixed;}
+  thead th{text-align:left; font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-faint);
+    padding:10px 10px; border-bottom:1px solid var(--line); background:#0c1319; position:sticky; top:0; cursor:pointer;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   thead th:hover{color:var(--signal);}
-  tbody td{padding:11px 14px; border-bottom:1px solid var(--line-soft); font-family:var(--mono); font-size:12.5px; vertical-align:middle; white-space:nowrap;}
+  tbody td{padding:9px 10px; border-bottom:1px solid var(--line-soft); font-family:var(--mono); font-size:12px; vertical-align:middle;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:0;}
   tbody tr{border-left:3px solid transparent; transition:background .12s ease;}
   tbody tr:hover{background:#0e1620;}
   tbody tr.v-excellent{border-left-color:var(--signal);}
@@ -587,130 +834,214 @@ INDEX_HTML = r"""<!doctype html>
   footer summary{cursor:pointer; color:var(--text-dim); font-family:var(--mono); font-size:12px;}
   footer .method{margin-top:10px; font-size:12px; line-height:1.7;}
   code{color:var(--text-dim);}
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(6,10,14,0.86); backdrop-filter:blur(4px);
+    display:flex; align-items:center; justify-content:center; z-index:100; padding:20px;
+  }
+  .modal-card{
+    background:linear-gradient(180deg, var(--panel), var(--panel-2)); border:1px solid var(--line);
+    border-radius:14px; padding:36px 32px; max-width:440px; width:100%; text-align:center;
+    box-shadow:0 24px 60px -20px rgba(0,0,0,0.8);
+  }
+  .modal-emoji{font-size:38px; margin-bottom:14px;}
+  .modal-card h2{font-family:var(--mono); font-size:19px; margin:0 0 10px; color:var(--text); font-weight:600;}
+  .modal-card p{color:var(--text-dim); font-size:14px; line-height:1.6; margin:0 0 22px;}
+  .modal-btn-row{display:flex; gap:10px; justify-content:center; flex-wrap:wrap;}
+  .modal-btn{
+    background:var(--signal); color:#062018; border:none; border-radius:8px; font-family:var(--mono);
+    font-weight:600; font-size:14px; padding:12px 26px; cursor:pointer; transition:background .15s ease;
+  }
+  .modal-btn:hover{background:#63eeb0;}
+  .modal-btn.wide{width:100%;}
 </style>
 </head>
 <body>
 <canvas id="bgCanvas"></canvas>
+
+<div class="modal-overlay" id="langModal">
+  <div class="modal-card">
+    <div class="modal-emoji">👋</div>
+    <h2>Hey! Which language works for you?</h2>
+    <p>زبان مورد نظرت رو انتخاب کن</p>
+    <div class="modal-btn-row">
+      <button class="modal-btn" id="pickEnglish">English</button>
+      <button class="modal-btn" id="pickPersian">فارسی</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="warnModal" style="display:none;">
+  <div class="modal-card">
+    <div class="modal-emoji">⚠️</div>
+    <h2 data-i18n="warnTitle">Quick heads-up before you start</h2>
+    <p data-i18n="warnBody">Turn off any VPN, proxy, or custom DNS you're currently using. This tool tests your real, raw connection — if a VPN or proxy is active, the results won't reflect what your network can actually do.</p>
+    <div class="modal-btn-row">
+      <button class="modal-btn wide" id="warnOkBtn" data-i18n="warnBtn">Got it, let's go</button>
+    </div>
+  </div>
+</div>
+
 <div class="wrap">
   <div class="hero">
-    <div class="hero-eyebrow"><span class="dot"></span> Runs locally &middot; real DNS &middot; real ICMP ping &middot; real TLS check</div>
+    <div class="hero-eyebrow"><span class="dot"></span> <span data-i18n="heroEyebrow">Runs locally · real DNS · real ICMP ping · real TLS check</span></div>
     <h1>Signal Check</h1>
-    <p>Test a list of DNS resolvers against a target domain. For each one: does it resolve, is the resolved IP actually reachable from your connection, how much packet loss and latency, and does it serve genuine content for that domain. Ranked best to worst, one-click export.</p>
-    <p class="hero-note">Every test below is executed by the Python process running on your machine — a real DNS query, a real ICMP ping, a real TLS handshake to the resolved IP with the correct hostname. Nothing is sent to a remote server.</p>
+    <p data-i18n="heroP">Test a list of DNS resolvers against a target domain. For each one: does it resolve, is the resolved IP actually reachable from your connection, how much packet loss and latency, and does it serve genuine content for that domain. Ranked best to worst, one-click export.</p>
+    <p class="hero-note" data-i18n="heroNote">Every test below is executed by the Python process running on your machine — a real DNS query, a real ICMP ping, a real TLS handshake to the resolved IP with the correct hostname. Nothing is sent to a remote server.</p>
   </div>
 
   <div class="grid">
     <div class="panel">
-      <h2>01 &middot; DNS Servers</h2>
-      <p class="sub">One per line. Plain IP, <code>ip:port</code> for a non-standard port, or a hostname (resolved locally first).</p>
-      <label class="field">
-        <textarea id="dnsList" spellcheck="false" placeholder="1.1.1.1
+      <h2 data-i18n="dnsServersTitle">01 · DNS Servers</h2>
+
+      <div class="mode-toggle" style="margin-bottom:14px;">
+        <button type="button" class="mode-opt active" id="tabManualBtn" data-i18n="tabManual">Manual list</button>
+        <button type="button" class="mode-opt" id="tabProvidersBtn" data-i18n="tabProviders">Provider ranges</button>
+      </div>
+
+      <div id="manualTab">
+        <p class="sub" data-i18n="manualSub">One per line. Plain IP, <code>ip:port</code> for a non-standard port, or a hostname (resolved locally first).</p>
+        <label class="field">
+          <textarea id="dnsList" spellcheck="false" placeholder="1.1.1.1
 8.8.8.8
 9.9.9.9
 178.22.122.100
 185.51.200.2"></textarea>
-      </label>
+        </label>
+      </div>
+
+      <div id="providersTab" style="display:none;">
+        <p class="sub" data-i18n="providersSub">Pick one or more Iranian ISP/provider ranges below. We'll scan a sample of IPs from inside them to find working DNS servers.</p>
+        <input type="text" id="providerSearch" data-i18n-placeholder="providersSearchPh" placeholder="Search providers…" style="margin-bottom:10px;">
+        <div class="provider-list" id="providerList"></div>
+
+        <div class="row2" style="margin-top:14px;">
+          <label class="field">
+            <span class="lbl" data-i18n="maxIpsLbl">Max IPs to scan (total)</span>
+            <input type="number" id="maxIps" value="150" min="10" max="1000">
+          </label>
+          <label class="field">
+            <span class="lbl" data-i18n="orderModeLbl">Scan order</span>
+            <div class="mode-toggle" style="margin-bottom:0;">
+              <button type="button" class="mode-opt active" id="orderSeqBtn" data-i18n="orderSequential">In order</button>
+              <button type="button" class="mode-opt" id="orderRandBtn" data-i18n="orderRandom">Random</button>
+            </div>
+          </label>
+        </div>
+        <div class="hint" data-i18n="maxIpsHint">Kept low on purpose — every extra IP adds real scan time (DNS + ping + TLS check each). Spread across all the ranges you pick below.</div>
+
+        <div class="selected-ranges-box" id="selectedRangesBox" style="display:none;">
+          <div class="lbl" data-i18n="selectedRangesTitle" style="margin-bottom:6px;">Scan priority (drag to reorder)</div>
+          <div class="hint" data-i18n="selectedRangesHint" style="margin:0 0 8px;">Used only in "In order" mode — providers are scanned top to bottom.</div>
+          <div id="selectedRangesList"></div>
+        </div>
+      </div>
+
       <details class="advanced" id="advDetails">
-        <summary>Advanced settings</summary>
+        <summary data-i18n="advancedSettings">Advanced settings</summary>
         <div class="row2">
           <label class="field">
-            <span class="lbl">Ping count (rounds)</span>
+            <span class="lbl" data-i18n="roundsLbl">Ping count (rounds)</span>
             <input type="number" id="rounds" value="4" min="1" max="10">
           </label>
           <label class="field">
-            <span class="lbl">Timeout (seconds)</span>
+            <span class="lbl" data-i18n="timeoutLbl">Timeout (seconds)</span>
             <input type="number" id="timeoutS" value="3" min="1" max="15" step="0.5">
           </label>
         </div>
         <label class="field">
-          <span class="lbl">Concurrency (parallel server/domain pairs)</span>
+          <span class="lbl" data-i18n="concurrencyLbl">Concurrency (parallel server/domain pairs)</span>
           <input type="number" id="concurrency" value="6" min="1" max="32">
         </label>
       </details>
     </div>
 
     <div class="panel">
-      <h2>02 &middot; Target</h2>
-      <p class="sub">Domain(s) you want to reach. Add more than one to check the whole delivery chain (e.g. the site plus its CDN/video host).</p>
+      <h2 data-i18n="targetTitle">02 &middot; Target</h2>
+      <p class="sub" data-i18n="targetSub">Domain(s) you want to reach. Add more than one to check the whole delivery chain (e.g. the site plus its CDN/video host).</p>
       <label class="field">
-        <span class="lbl">Domains (comma or newline separated)</span>
+        <span class="lbl" data-i18n="domainsLbl">Domains (comma or newline separated)</span>
         <textarea id="domainList" spellcheck="false" style="min-height:80px">youtube.com
 www.youtube.com
 googlevideo.com</textarea>
       </label>
-      <details class="advanced" id="stressDetails">
-        <summary>Stress test (test in multiple stages over time)</summary>
-        <label class="field" style="display:flex; align-items:center; gap:8px; flex-direction:row;">
-          <input type="checkbox" id="stressEnabled" style="width:auto;">
-          <span class="lbl" style="margin:0;">Enable stress test</span>
+
+      <div class="mode-toggle" role="radiogroup">
+        <button type="button" class="mode-opt active" id="modeNormalBtn" data-i18n="modeNormal">Normal test</button>
+        <button type="button" class="mode-opt" id="modeStressBtn" data-i18n="modeStress">Stress test</button>
+      </div>
+      <div class="hint" id="modeHint" data-i18n="modeNormalHint">One pass per DNS server — fast, good for a quick check.</div>
+
+      <div class="row2" id="stressOptions" style="display:none; margin-top:12px;">
+        <label class="field">
+          <span class="lbl" data-i18n="stagesLbl">Stages</span>
+          <input type="number" id="stages" value="3" min="2" max="10">
         </label>
-        <div class="row2">
-          <label class="field">
-            <span class="lbl">Stages</span>
-            <input type="number" id="stages" value="3" min="2" max="10">
-          </label>
-          <label class="field">
-            <span class="lbl">Interval between stages (sec)</span>
-            <input type="number" id="stageInterval" value="5" min="1" max="120">
-          </label>
-        </div>
-        <div class="hint">Runs the full test (resolve + ping + content check) repeatedly, waiting between stages, so you can see if a resolver holds up over time or degrades/gets throttled under repeat use — not just a one-off snapshot.</div>
-      </details>
-      <button class="run" id="runBtn">Run signal check</button>
+        <label class="field">
+          <span class="lbl" data-i18n="stageIntervalLbl">Interval between stages (sec)</span>
+          <input type="number" id="stageInterval" value="5" min="1" max="120">
+        </label>
+      </div>
+
+      <div class="run-row">
+        <button class="run" id="runBtn" data-i18n="runBtn">Run signal check</button>
+        <button class="pause-btn" id="pauseBtn" style="display:none;" data-i18n="pauseBtn">Pause</button>
+      </div>
       <div class="progress-wrap" id="progressWrap">
         <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-        <div class="progress-label" id="progressLabel">Idle</div>
+        <div class="progress-label" id="progressLabel" data-i18n="idle">Idle</div>
       </div>
     </div>
   </div>
 
   <div id="resultsSection" style="display:none;">
     <div class="results-header">
-      <h2>Results</h2>
+      <h2 data-i18n="resultsTitle">Results</h2>
       <div class="results-actions">
-        <select class="filter" id="domainFilter"><option value="__all__">All domains</option></select>
+        <select class="filter" id="domainFilter"><option value="__all__" data-i18n="filterAllDomains">All domains</option></select>
         <select class="filter" id="statusFilter">
-          <option value="__all__">All results</option>
-          <option value="working">Working only</option>
-          <option value="excellent">Excellent only</option>
-          <option value="top10">Top 10 by score</option>
+          <option value="__all__" data-i18n="filterAllResults">All results</option>
+          <option value="working" data-i18n="filterWorking">Working only</option>
+          <option value="excellent" data-i18n="filterExcellent">Excellent only</option>
+          <option value="top10" data-i18n="filterTop10">Top 10 by score</option>
         </select>
-        <button class="dl" id="snapshotBtn" title="Uses each server's best-performing domain result">Snapshot Result</button>
-        <button class="dl" id="copyServers">Copy DNS servers</button>
-        <button class="dl" id="copyResults">Copy results</button>
-        <button class="dl" id="downloadCsv">Download CSV</button>
-        <button class="dl" id="downloadJson">Download JSON</button>
-        <button class="dl" id="clearResults">Clear</button>
+        <button class="dl" id="snapshotBtn" data-i18n="snapshotBtn" title="Uses each server's best-performing domain result">Snapshot Result</button>
+        <button class="dl" id="copyServers" data-i18n="copyServersBtn">Copy DNS servers</button>
+        <button class="dl" id="copyResults" data-i18n="copyResultsBtn">Copy results</button>
+        <button class="dl" id="downloadCsv" data-i18n="downloadCsvBtn">Download CSV</button>
+        <button class="dl" id="downloadJson" data-i18n="downloadJsonBtn">Download JSON</button>
+        <button class="dl" id="clearResults" data-i18n="clearBtn">Clear</button>
       </div>
     </div>
     <div class="summary-bar" id="summaryBar"></div>
     <div class="table-wrap">
       <table id="resultsTable">
+        <colgroup>
+          <col style="width:3%"><col style="width:15%"><col style="width:12%"><col style="width:15%">
+          <col style="width:12%"><col style="width:13%"><col style="width:9%"><col style="width:12%"><col style="width:9%">
+        </colgroup>
         <thead><tr>
           <th data-sort="rank">#</th>
-          <th data-sort="server">DNS Server</th>
-          <th data-sort="domain">Domain</th>
-          <th data-sort="ip">Resolved IP</th>
-          <th data-sort="resolve_ms">Resolve</th>
-          <th data-sort="ping">Ping avg</th>
-          <th data-sort="loss">Loss</th>
-          <th data-sort="tls">Content check</th>
-          <th data-sort="stability">Stability</th>
-          <th data-sort="score">Score</th>
-          <th data-sort="verdict">Verdict</th>
+          <th data-sort="server" data-i18n="thServer">DNS Server</th>
+          <th data-sort="domain" data-i18n="thDomain">Domain</th>
+          <th data-sort="ip" data-i18n="thIp">Resolved IP</th>
+          <th data-sort="ping" data-i18n="thPingLoss">Ping / Loss</th>
+          <th data-sort="tls" data-i18n="thContent">Content</th>
+          <th data-sort="stability" data-i18n="thStability">Stability</th>
+          <th data-sort="score" data-i18n="thScore">Score</th>
+          <th data-sort="verdict" data-i18n="thVerdict">Verdict</th>
         </tr></thead>
         <tbody id="resultsBody"></tbody>
       </table>
     </div>
   </div>
-  <div class="empty-state" id="emptyState">No results yet — add your DNS list and run a check.</div>
+  <div class="empty-state" id="emptyState" data-i18n="emptyState">No results yet — add your DNS list and run a check.</div>
 
   <footer>
     <div class="tg-badge">📡 Built by <a href="https://t.me/MicroLab_SecZero" target="_blank" rel="noopener">@MicroLab_SecZero</a> on Telegram</div>
-    <div>Signal Check runs entirely on this machine. It opens real sockets to the DNS servers and IPs you list — treat any server you don't already trust with the same caution you would with any network tool.</div>
+    <div data-i18n="footerLine">Signal Check runs entirely on this machine. It opens real sockets to the DNS servers and IPs you list — treat any server you don't already trust with the same caution you would with any network tool.</div>
     <details>
-      <summary>How the scoring works</summary>
-      <div class="method">
+      <summary data-i18n="scoringSummary">How the scoring works</summary>
+      <div class="method" data-i18n="scoringBody" data-i18n-html>
         <strong>Resolution (20 pts):</strong> a real DNS query sent directly to the server's IP (UDP, with an automatic TCP retry if the reply is truncated or UDP is filtered).<br>
         <strong>Ping (25 pts):</strong> real ICMP ping via your OS's <code>ping</code> command — actual packet loss, actual round-trip time.<br>
         <strong>Latency (15 pts):</strong> curve on the ping average — faster scores higher.<br>
@@ -821,8 +1152,203 @@ googlevideo.com</textarea>
 <script>
 (() => {
   'use strict';
+
+  const I18N = {
+    en: {
+      pageTitle: 'Signal Check — local DNS reachability tester',
+      heroEyebrow: 'Runs locally · real DNS · real ICMP ping · real TLS check',
+      heroP: 'Test a list of DNS resolvers against a target domain. For each one: does it resolve, is the resolved IP actually reachable from your connection, how much packet loss and latency, and does it serve genuine content for that domain. Ranked best to worst, one-click export.',
+      heroNote: 'Every test below is executed by the Python process running on your machine — a real DNS query, a real ICMP ping, a real TLS handshake to the resolved IP with the correct hostname. Nothing is sent to a remote server.',
+      dnsServersTitle: '01 · DNS Servers',
+      tabManual: 'Manual list',
+      tabProviders: 'Provider ranges',
+      manualSub: 'One per line. Plain IP, ip:port for a non-standard port, or a hostname (resolved locally first).',
+      advancedSettings: 'Advanced settings',
+      roundsLbl: 'Ping count (rounds)',
+      timeoutLbl: 'Timeout (seconds)',
+      concurrencyLbl: 'Concurrency (parallel server/domain pairs)',
+      providersSub: "Pick one or more Iranian ISP/provider ranges below. We'll scan a sample of IPs from inside them to find working DNS servers.",
+      providersSearchPh: 'Search providers…',
+      maxIpsLbl: 'Max IPs to scan (total)',
+      maxIpsHint: 'Kept low on purpose — every extra IP adds real scan time (DNS + ping + TLS check each). Spread across all the ranges you pick below.',
+      orderModeLbl: 'Scan order',
+      orderSequential: 'In order',
+      orderRandom: 'Random',
+      selectedRangesTitle: 'Scan priority (drag to reorder)',
+      selectedRangesHint: 'Used only in "In order" mode — providers are scanned top to bottom.',
+      noProvidersSelected: 'Pick at least one provider above.',
+      rangesUnit: 'ranges',
+      limitReached: 'Provider limit reached — deselect one to add another.',
+      targetTitle: '02 · Target',
+      targetSub: 'Domain(s) you want to reach. Add more than one to check the whole delivery chain (e.g. the site plus its CDN/video host).',
+      domainsLbl: 'Domains (comma or newline separated)',
+      modeNormal: 'Normal test',
+      modeStress: 'Stress test',
+      modeNormalHint: 'One pass per DNS server — fast, good for a quick check.',
+      modeStressHint: 'Repeats the full test over several stages with a delay between them, so you can catch a resolver that works once and then drops.',
+      stagesLbl: 'Stages',
+      stageIntervalLbl: 'Interval between stages (sec)',
+      runBtn: 'Run signal check',
+      runningBtn: 'Testing…',
+      pauseBtn: 'Pause',
+      resumeBtn: 'Resume',
+      idle: 'Idle',
+      resultsTitle: 'Results',
+      filterAllDomains: 'All domains',
+      filterAllResults: 'All results',
+      filterWorking: 'Working only',
+      filterExcellent: 'Excellent only',
+      filterTop10: 'Top 10 by score',
+      snapshotBtn: 'Snapshot Result',
+      copyServersBtn: 'Copy DNS servers',
+      copyResultsBtn: 'Copy results',
+      downloadCsvBtn: 'Download CSV',
+      downloadJsonBtn: 'Download JSON',
+      clearBtn: 'Clear',
+      thRank: '#', thServer: 'DNS Server', thDomain: 'Domain', thIp: 'Resolved IP',
+      thPingLoss: 'Ping / Loss', thContent: 'Content', thStability: 'Stability', thScore: 'Score', thVerdict: 'Verdict',
+      emptyState: 'No results yet — add your DNS list and run a check.',
+      runningState: 'Running tests…',
+      footerLine: "Signal Check runs entirely on this machine. It opens real sockets to the DNS servers and IPs you list — treat any server you don't already trust with the same caution you would with any network tool.",
+      scoringSummary: 'How the scoring works',
+      scoringBody: '<strong>Resolution (20 pts):</strong> a real DNS query sent directly to the server\'s IP (UDP, with an automatic TCP retry if the reply is truncated or UDP is filtered).<br><strong>Ping (25 pts):</strong> real ICMP ping via your OS\'s <code>ping</code> command — actual packet loss, actual round-trip time.<br><strong>Latency (15 pts):</strong> curve on the ping average — faster scores higher.<br><strong>Content check (40 pts):</strong> connects to the resolved IP directly, but presents the real target hostname as the TLS SNI and HTTP Host header — the same thing curl\'s <code>--resolve</code> flag does. A valid certificate plus a 2xx/3xx response means this IP is genuinely serving that domain, not a block page or unrelated host.',
+      warnTitle: 'Quick heads-up before you start',
+      warnBody: "Turn off any VPN, proxy, or custom DNS you're currently using. This tool tests your real, raw connection — if a VPN or proxy is active, the results won't reflect what your network can actually do.",
+      warnBtn: "Got it, let's go",
+      alertNeedServerDomain: 'Add at least one DNS server and one target domain.',
+      alertNoResultsYet: 'No results yet — run a test first.',
+      alertTooManyServers: (n, max) => `That's ${n} DNS servers — the limit is ${max} so a scan doesn't take forever. Trim your list or lower "Max IPs to scan".`,
+    },
+    fa: {
+      pageTitle: 'سیگنال چک — تست DNS روی سیستم خودت',
+      heroEyebrow: 'کاملاً لوکال · DNS واقعی · پینگ ICMP واقعی · چک واقعی TLS',
+      heroP: 'یه لیست از سرورهای DNS رو در برابر یه دامنه‌ی هدف تست کن. برای هر کدوم می‌بینی: آیا ریزالو می‌شه، آی‌پی برگشتی واقعاً از نت خودت قابل دسترسیه یا نه، چقدر پکت لاست و تاخیر داره، و آیا واقعاً محتوای همون دامنه رو سرو می‌کنه. نتایج از بهترین به بدترین رتبه‌بندی می‌شن و با یه کلیک خروجی می‌گیری.',
+      heroNote: 'همه‌ی تست‌های پایین توسط همین برنامه‌ی پایتون که روی سیستم خودته اجرا می‌شن — یه کوئری واقعی DNS، یه پینگ واقعی ICMP، یه هندشیک واقعی TLS با آی‌پی ریزالو شده و هاست‌نیم درست. هیچی به هیچ سروری فرستاده نمی‌شه.',
+      dnsServersTitle: '۰۱ · سرورهای DNS',
+      tabManual: 'لیست دستی',
+      tabProviders: 'رنج‌های اپراتورها',
+      manualSub: 'هر خط یه مورد. آی‌پی ساده، ip:port برای پورت غیر پیش‌فرض، یا یه هاست‌نیم (اول لوکال ریزالو می‌شه).',
+      advancedSettings: 'تنظیمات پیشرفته',
+      roundsLbl: 'تعداد پینگ (rounds)',
+      timeoutLbl: 'تایم‌اوت (ثانیه)',
+      concurrencyLbl: 'همزمانی (تعداد جفت سرور/دامنه به‌صورت موازی)',
+      providersSub: 'یک یا چند رنج اپراتور ایرانی رو از پایین انتخاب کن. ما یه نمونه از آی‌پی‌های داخل اون رنج‌ها رو اسکن می‌کنیم تا سرورهای DNS فعال رو پیدا کنیم.',
+      providersSearchPh: 'جستجوی اپراتور…',
+      maxIpsLbl: 'حداکثر آی‌پی برای اسکن (مجموع)',
+      maxIpsHint: 'عمداً پایین نگه‌داشته شده — هر آی‌پی اضافه، زمان واقعی اسکن رو بیشتر می‌کنه (چون برای هر کدوم DNS + پینگ + چک TLS انجام می‌شه). بین همه‌ی رنج‌هایی که پایین انتخاب می‌کنی پخش می‌شه.',
+      orderModeLbl: 'ترتیب اسکن',
+      orderSequential: 'به ترتیب',
+      orderRandom: 'تصادفی',
+      selectedRangesTitle: 'اولویت اسکن (برای تغییر ترتیب، بکش)',
+      selectedRangesHint: 'فقط تو حالت «به ترتیب» استفاده می‌شه — اپراتورها از بالا به پایین اسکن می‌شن.',
+      noProvidersSelected: 'حداقل یه اپراتور از بالا انتخاب کن.',
+      rangesUnit: 'رنج',
+      limitReached: 'به سقف تعداد اپراتور رسیدی — یکی رو بردار تا بتونی یکی دیگه اضافه کنی.',
+      targetTitle: '۰۲ · هدف',
+      targetSub: 'دامنه (یا دامنه‌هایی) که می‌خوای بهش برسی. بیشتر از یکی اضافه کن تا کل زنجیره رو چک کنی (مثلاً خود سایت به‌علاوه‌ی سرور CDN/ویدیوش).',
+      domainsLbl: 'دامنه‌ها (با کاما یا خط جدید جدا کن)',
+      modeNormal: 'تست عادی',
+      modeStress: 'استرس تست',
+      modeNormalHint: 'یه بار تست برای هر سرور DNS — سریع، برای یه چک سریع خوبه.',
+      modeStressHint: 'کل تست رو چند مرحله با فاصله بین‌شون تکرار می‌کنه، تا بفهمی کدوم سرور یه بار کار می‌کنه و بعد قطع می‌شه.',
+      stagesLbl: 'تعداد مرحله',
+      stageIntervalLbl: 'فاصله بین مرحله‌ها (ثانیه)',
+      runBtn: 'شروع تست',
+      runningBtn: 'در حال تست…',
+      pauseBtn: 'مکث',
+      resumeBtn: 'ادامه',
+      idle: 'آماده',
+      resultsTitle: 'نتایج',
+      filterAllDomains: 'همه‌ی دامنه‌ها',
+      filterAllResults: 'همه‌ی نتایج',
+      filterWorking: 'فقط سالم‌ها',
+      filterExcellent: 'فقط عالی‌ها',
+      filterTop10: '۱۰ تای برتر',
+      snapshotBtn: 'گرفتن اسنپ‌شات',
+      copyServersBtn: 'کپی سرورهای DNS',
+      copyResultsBtn: 'کپی نتایج',
+      downloadCsvBtn: 'دانلود CSV',
+      downloadJsonBtn: 'دانلود JSON',
+      clearBtn: 'پاک کردن',
+      thRank: '#', thServer: 'سرور DNS', thDomain: 'دامنه', thIp: 'آی‌پی',
+      thPingLoss: 'پینگ / لاست', thContent: 'محتوا', thStability: 'پایداری', thScore: 'امتیاز', thVerdict: 'نتیجه',
+      emptyState: 'هنوز نتیجه‌ای نیست — لیست DNS رو اضافه کن و تست رو بزن.',
+      runningState: 'در حال اجرای تست‌ها…',
+      footerLine: 'سیگنال چک کاملاً روی همین سیستم اجرا می‌شه. این ابزار به سرورهای DNS و آی‌پی‌هایی که لیست می‌کنی، کانکشن واقعی برقرار می‌کنه — با هر سروری که بهش اعتماد نداری، همون احتیاطی رو داشته باش که با هر ابزار شبکه‌ی دیگه‌ای داری.',
+      scoringSummary: 'امتیازدهی چطور کار می‌کنه',
+      scoringBody: '<strong>ریزالو شدن (۲۰ امتیاز):</strong> یه کوئری واقعی DNS که مستقیم به آی‌پی سرور فرستاده می‌شه (UDP، با ریترای خودکار روی TCP اگه جواب truncate بشه یا UDP فیلتر باشه).<br><strong>پینگ (۲۵ امتیاز):</strong> پینگ واقعی ICMP از طریق دستور <code>ping</code> سیستم‌عاملت — پکت لاست واقعی، تاخیر رفت‌وبرگشت واقعی.<br><strong>تاخیر (۱۵ امتیاز):</strong> بر اساس میانگین پینگ — هرچی سریع‌تر، امتیاز بیشتر.<br><strong>چک محتوا (۴۰ امتیاز):</strong> مستقیم به آی‌پی ریزالو شده وصل می‌شه، ولی هاست‌نیم واقعی هدف رو به‌عنوان SNI تی‌ال‌اس و هدر Host می‌فرسته — دقیقاً کاری که فلگ <code>--resolve</code> توی curl انجام می‌ده. یه گواهی معتبر به‌همراه پاسخ 2xx یا 3xx یعنی این آی‌پی واقعاً همون دامنه رو سرو می‌کنه، نه یه صفحه‌ی مسدودسازی یا یه هاست بی‌ربط.',
+      warnTitle: 'قبل از شروع، یه نکته‌ی مهم',
+      warnBody: 'هر وی‌پی‌ان، پروکسی، یا DNS دستی که الان روشنه رو خاموش کن. این ابزار داره کانکشن واقعی و خام خودت رو تست می‌کنه — اگه وی‌پی‌ان یا پروکسی روشن باشه، نتایج نشون‌دهنده‌ی توانایی واقعی نت خودت نخواهد بود.',
+      warnBtn: 'باشه، بزن بریم',
+      alertNeedServerDomain: 'حداقل یه سرور DNS و یه دامنه‌ی هدف اضافه کن.',
+      alertNoResultsYet: 'هنوز نتیجه‌ای نیست — اول یه تست بزن.',
+      alertTooManyServers: (n, max) => `این شد ${n} تا سرور DNS — سقف مجاز ${max} تاست تا اسکن بی‌نهایت طول نکشه. لیستت رو کوتاه‌تر کن یا «حداکثر آی‌پی برای اسکن» رو کم کن.`,
+    },
+  };
+
+  let currentLang = localStorage.getItem('signalcheck_lang') || 'en';
+
+  function t(key, ...args) {
+    const dict = I18N[currentLang] || I18N.en;
+    const val = dict[key] !== undefined ? dict[key] : (I18N.en[key] !== undefined ? I18N.en[key] : key);
+    return typeof val === 'function' ? val(...args) : val;
+  }
+
+  function applyI18n() {
+    document.title = t('pageTitle');
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === 'fa' ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach((elx) => {
+      const key = elx.getAttribute('data-i18n');
+      const val = t(key);
+      if (elx.hasAttribute('data-i18n-html')) elx.innerHTML = val;
+      else elx.textContent = val;
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((elx) => {
+      elx.placeholder = t(elx.getAttribute('data-i18n-placeholder'));
+    });
+    if (window.SignalI18nExtra) window.SignalI18nExtra();
+  }
+
+  function setLanguage(lang) {
+    currentLang = lang === 'fa' ? 'fa' : 'en';
+    localStorage.setItem('signalcheck_lang', currentLang);
+    applyI18n();
+  }
+
+  window.SignalI18n = { t, applyI18n, setLanguage, getLang: () => currentLang };
+  window.t = t;
+
+  const langModal = document.getElementById('langModal');
+  const warnModal = document.getElementById('warnModal');
+  const onboarded = localStorage.getItem('signalcheck_onboarded');
+
+  function showWarnModal() {
+    applyI18n();
+    langModal.style.display = 'none';
+    warnModal.style.display = 'flex';
+  }
+
+  document.getElementById('pickEnglish').addEventListener('click', () => { setLanguage('en'); showWarnModal(); });
+  document.getElementById('pickPersian').addEventListener('click', () => { setLanguage('fa'); showWarnModal(); });
+  document.getElementById('warnOkBtn').addEventListener('click', () => {
+    localStorage.setItem('signalcheck_onboarded', '1');
+    warnModal.style.display = 'none';
+  });
+
+  if (onboarded) {
+    langModal.style.display = 'none';
+    applyI18n();
+  }
+})();
+</script>
+<script>
+(() => {
+  'use strict';
+
   const el = (id) => document.getElementById(id);
   const runBtn = el('runBtn');
+  const pauseBtn = el('pauseBtn');
   const progressWrap = el('progressWrap');
   const progressFill = el('progressFill');
   const progressLabel = el('progressLabel');
@@ -836,6 +1362,210 @@ googlevideo.com</textarea>
   let aggMap = new Map();
   let sortState = { key: 'score', dir: -1 };
   let running = false;
+  let isPaused = false;
+  let currentJobId = null;
+  let testMode = 'normal';
+
+  const modeNormalBtn = el('modeNormalBtn');
+  const modeStressBtn = el('modeStressBtn');
+  const stressOptions = el('stressOptions');
+  const modeHint = el('modeHint');
+
+  function setTestMode(mode) {
+    testMode = mode;
+    modeNormalBtn.classList.toggle('active', mode === 'normal');
+    modeStressBtn.classList.toggle('active', mode === 'stress');
+    stressOptions.style.display = mode === 'stress' ? 'grid' : 'none';
+    modeHint.textContent = mode === 'stress'
+      ? t('modeStressHint')
+      : t('modeNormalHint');
+  }
+  modeNormalBtn.addEventListener('click', () => setTestMode('normal'));
+  modeStressBtn.addEventListener('click', () => setTestMode('stress'));
+
+  pauseBtn.addEventListener('click', async () => {
+    if (!currentJobId) return;
+    const endpoint = isPaused ? 'resume' : 'pause';
+    await fetch(`/api/${endpoint}/${currentJobId}`, { method: 'POST' });
+    isPaused = !isPaused;
+    pauseBtn.textContent = isPaused ? t('resumeBtn') : t('pauseBtn');
+    pauseBtn.classList.toggle('paused', isPaused);
+  });
+
+  const MAX_SELECTED_PROVIDERS = 12;
+  let dnsSourceMode = 'manual';
+  let providers = [];
+  let selectedProviderNames = [];
+  let orderMode = 'sequential';
+
+  const tabManualBtn = el('tabManualBtn');
+  const tabProvidersBtn = el('tabProvidersBtn');
+  const manualTab = el('manualTab');
+  const providersTab = el('providersTab');
+  const providerListEl = el('providerList');
+  const providerSearchEl = el('providerSearch');
+  const selectedRangesBox = el('selectedRangesBox');
+  const selectedRangesList = el('selectedRangesList');
+  const maxIpsEl = el('maxIps');
+  const orderSeqBtn = el('orderSeqBtn');
+  const orderRandBtn = el('orderRandBtn');
+
+  tabManualBtn.addEventListener('click', () => {
+    dnsSourceMode = 'manual';
+    tabManualBtn.classList.add('active');
+    tabProvidersBtn.classList.remove('active');
+    manualTab.style.display = 'block';
+    providersTab.style.display = 'none';
+  });
+  tabProvidersBtn.addEventListener('click', () => {
+    dnsSourceMode = 'providers';
+    tabProvidersBtn.classList.add('active');
+    tabManualBtn.classList.remove('active');
+    providersTab.style.display = 'block';
+    manualTab.style.display = 'none';
+  });
+
+  orderSeqBtn.addEventListener('click', () => {
+    orderMode = 'sequential';
+    orderSeqBtn.classList.add('active');
+    orderRandBtn.classList.remove('active');
+  });
+  orderRandBtn.addEventListener('click', () => {
+    orderMode = 'random';
+    orderRandBtn.classList.add('active');
+    orderSeqBtn.classList.remove('active');
+  });
+
+  function renderProviderList(filterText) {
+    const q = (filterText || '').toLowerCase();
+    providerListEl.innerHTML = providers
+      .filter(p => p.name.toLowerCase().includes(q))
+      .map(p => {
+        const checked = selectedProviderNames.includes(p.name);
+        const disabled = !checked && selectedProviderNames.length >= MAX_SELECTED_PROVIDERS;
+        return `<label class="provider-item${disabled ? ' disabled' : ''}">
+          <input type="checkbox" data-provider="${escapeHtml(p.name)}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
+          <span class="p-name">${escapeHtml(p.name)}</span>
+          <span class="p-count">${p.ranges.length} ${t('rangesUnit')}</span>
+        </label>`;
+      }).join('');
+  }
+
+  providerListEl.addEventListener('change', (e) => {
+    const cb = e.target.closest('input[type=checkbox]');
+    if (!cb) return;
+    const name = cb.dataset.provider;
+    if (cb.checked) {
+      if (selectedProviderNames.length >= MAX_SELECTED_PROVIDERS) { cb.checked = false; alert(t('limitReached')); return; }
+      selectedProviderNames.push(name);
+    } else {
+      selectedProviderNames = selectedProviderNames.filter(n => n !== name);
+    }
+    renderProviderList(providerSearchEl.value);
+    renderSelectedRanges();
+  });
+
+  providerSearchEl.addEventListener('input', () => renderProviderList(providerSearchEl.value));
+
+  let dragSrcIndex = null;
+  function renderSelectedRanges() {
+    if (selectedProviderNames.length === 0) {
+      selectedRangesBox.style.display = 'none';
+      return;
+    }
+    selectedRangesBox.style.display = 'block';
+    selectedRangesList.innerHTML = selectedProviderNames.map((name, i) => {
+      const p = providers.find(pp => pp.name === name);
+      const count = p ? p.ranges.length : 0;
+      return `<div class="selected-range-item" draggable="true" data-index="${i}">
+        <span class="drag-handle">⠿</span>
+        <span class="sr-name">${escapeHtml(name)}</span>
+        <span class="sr-count">${count} ${t('rangesUnit')}</span>
+      </div>`;
+    }).join('');
+
+    selectedRangesList.querySelectorAll('.selected-range-item').forEach((item) => {
+      item.addEventListener('dragstart', () => {
+        dragSrcIndex = parseInt(item.dataset.index, 10);
+        item.classList.add('dragging');
+      });
+      item.addEventListener('dragend', () => item.classList.remove('dragging'));
+      item.addEventListener('dragover', (e) => e.preventDefault());
+      item.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const dstIndex = parseInt(item.dataset.index, 10);
+        if (dragSrcIndex === null || dragSrcIndex === dstIndex) return;
+        const moved = selectedProviderNames.splice(dragSrcIndex, 1)[0];
+        selectedProviderNames.splice(dstIndex, 0, moved);
+        dragSrcIndex = null;
+        renderSelectedRanges();
+      });
+    });
+  }
+
+  fetch('/api/ranges').then(r => r.json()).then((data) => {
+    providers = data.providers || [];
+    renderProviderList('');
+  }).catch(() => {});
+
+  window.SignalI18nExtra = () => {
+    if (providers.length) { renderProviderList(providerSearchEl.value); renderSelectedRanges(); }
+    modeHint.textContent = t(testMode === 'stress' ? 'modeStressHint' : 'modeNormalHint');
+  };
+
+  function shuffleArr(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function cidrToIntRange(cidr) {
+    const [base, prefixStr] = cidr.split('/');
+    const prefix = parseInt(prefixStr, 10);
+    const parts = base.split('.').map(Number);
+    const ipInt = ((parts[0] * 16777216) + (parts[1] * 65536) + (parts[2] * 256) + parts[3]) >>> 0;
+    const hostBits = 32 - prefix;
+    const size = hostBits >= 32 ? 4294967296 : Math.pow(2, hostBits);
+    const network = hostBits >= 32 ? 0 : (ipInt & (~(size - 1) >>> 0)) >>> 0;
+    let first = network;
+    let last = network + size - 1;
+    if (prefix < 31) { first = network + 1; last = last - 1; }
+    return { first, last, size: Math.max(0, last - first + 1) };
+  }
+
+  function intToIp(n) {
+    return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
+  }
+
+  function generateCandidateIps(orderedProviderNames, mode, cap) {
+    const rangeList = [];
+    orderedProviderNames.forEach((name) => {
+      const p = providers.find(pp => pp.name === name);
+      if (p) rangeList.push(...p.ranges);
+    });
+    const R = rangeList.length;
+    if (R === 0 || cap <= 0) return [];
+    const perRangeShare = Math.max(1, Math.floor(cap / R));
+    const ranges = mode === 'random' ? shuffleArr(rangeList) : rangeList;
+    let pool = [];
+    ranges.forEach((cidr) => {
+      let first, last, size;
+      try { ({ first, last, size } = cidrToIntRange(cidr)); } catch (e) { return; }
+      if (size <= 0) return;
+      const take = Math.min(perRangeShare, size);
+      if (mode === 'random') {
+        const idxs = shuffleArr(Array.from({ length: size }, (_, i) => i)).slice(0, take);
+        idxs.forEach(i => pool.push(intToIp(first + i)));
+      } else {
+        for (let i = 0; i < take; i++) pool.push(intToIp(first + i));
+      }
+    });
+    if (mode === 'random') pool = shuffleArr(pool);
+    return pool.slice(0, cap);
+  }
 
   function parseList(text) {
     return text.split(/[\n,]/).map(s => s.trim()).filter(s => s && !s.startsWith('#'));
@@ -896,27 +1626,39 @@ googlevideo.com</textarea>
 
   async function runTests() {
     if (running) return;
-    const servers = parseList(el('dnsList').value);
+    let servers;
+    if (dnsSourceMode === 'providers') {
+      if (selectedProviderNames.length === 0) { alert(t('noProvidersSelected')); return; }
+      const cap = Math.max(10, Math.min(1000, parseInt(maxIpsEl.value, 10) || 150));
+      servers = generateCandidateIps(selectedProviderNames, orderMode, cap);
+    } else {
+      servers = parseList(el('dnsList').value);
+    }
     const domains = parseList(el('domainList').value);
-    if (!servers.length || !domains.length) { alert('Add at least one DNS server and one target domain.'); return; }
+    if (!servers.length || !domains.length) { alert(t('alertNeedServerDomain')); return; }
+    if (servers.length > 1000) { alert(t('alertTooManyServers', servers.length, 1000)); return; }
 
     const rounds = Math.max(1, parseInt(el('rounds').value, 10) || 4);
     const timeout = Math.max(1, parseFloat(el('timeoutS').value) || 3);
     const concurrency = Math.max(1, parseInt(el('concurrency').value, 10) || 6);
-    const stressOn = el('stressEnabled').checked;
+    const stressOn = testMode === 'stress';
     const stages = stressOn ? Math.max(2, parseInt(el('stages').value, 10) || 3) : 1;
     const stageInterval = stressOn ? Math.max(1, parseFloat(el('stageInterval').value) || 5) : 0;
 
     running = true;
+    isPaused = false;
     runBtn.disabled = true;
-    runBtn.innerHTML = '<span class="spinner"></span>Testing…';
+    runBtn.innerHTML = `<span class="spinner"></span>${t('runningBtn')}`;
+    pauseBtn.style.display = 'inline-block';
+    pauseBtn.textContent = t('pauseBtn');
+    pauseBtn.classList.remove('paused');
     progressWrap.classList.add('show');
     if (window.SignalBG) { window.SignalBG.reset(); window.SignalBG.setActive(true); }
     allResults = [];
     aggMap = new Map();
     resultsSection.style.display = 'none';
     emptyState.style.display = 'block';
-    emptyState.textContent = 'Running tests…';
+    emptyState.textContent = t('runningState');
     progressFill.style.width = '0%';
     progressLabel.textContent = 'Starting…';
 
@@ -927,6 +1669,7 @@ googlevideo.com</textarea>
     });
     const { job_id, error } = await startResp.json();
     if (error) { alert(error); resetRunButton(); return; }
+    currentJobId = job_id;
 
     const es = new EventSource('/api/stream/' + job_id);
     es.onmessage = (ev) => {
@@ -958,8 +1701,9 @@ googlevideo.com</textarea>
   function resetRunButton() {
     running = false;
     runBtn.disabled = false;
-    runBtn.textContent = 'Run signal check';
-    if (window.SignalBG) window.SignalBG.setActive(false);
+    runBtn.textContent = t('runBtn');
+    pauseBtn.style.display = 'none';
+    if (window.SignalBG) { window.SignalBG.setActive(false); window.SignalBG.reset(); }
   }
 
   function populateDomainFilter(domains) {
@@ -1008,9 +1752,17 @@ googlevideo.com</textarea>
     return 'bad';
   }
 
-  function ipCell(ip, errorText) {
+  function ipCell(ip, errorText, resolveMs) {
     if (!ip) return `<span class="muted">${escapeHtml(errorText || 'failed')}</span>`;
-    return `<span class="ip-chip" data-ip="${escapeHtml(ip)}" title="Click to copy">${escapeHtml(ip)}<span class="copy-icon">⧉</span></span>`;
+    const title = resolveMs != null ? `Resolved in ${resolveMs.toFixed(0)}ms — click to copy` : 'Click to copy';
+    return `<span class="ip-chip" data-ip="${escapeHtml(ip)}" title="${title}">${escapeHtml(ip)}<span class="copy-icon">⧉</span></span>`;
+  }
+
+  function pingLossCell(r) {
+    const ping = r.ping.avg_ms != null ? r.ping.avg_ms.toFixed(0) + 'ms' : '—';
+    const loss = r.ping.loss != null ? (r.ping.loss * 100).toFixed(0) + '%' : '—';
+    if (r.ping.avg_ms == null && r.ping.loss == null) return '<span class="muted">—</span>';
+    return `${ping} <span class="muted">·</span> ${loss}`;
   }
 
   function serverCell(server) {
@@ -1051,10 +1803,10 @@ googlevideo.com</textarea>
 
   function tlsSummary(tls) {
     if (!tls || Object.keys(tls).length === 0) return '<span class="muted">—</span>';
-    if (!tls.tcp_connect) return '<span class="muted">no connection</span>';
-    if (tls.cert_valid && tls.status) return `HTTP ${tls.status}, cert OK`;
-    if (tls.cert_valid) return 'cert OK, no response';
-    return '<span class="muted">cert/handshake failed</span>';
+    if (!tls.tcp_connect) return '<span class="muted" title="No TCP connection to this IP">no conn.</span>';
+    if (tls.cert_valid && tls.status) return `<span title="Valid certificate, HTTP ${tls.status}">✓ ${tls.status}</span>`;
+    if (tls.cert_valid) return '<span title="Certificate valid, no HTTP response">✓ cert</span>';
+    return '<span class="muted" title="TLS handshake or certificate failed">✗ failed</span>';
   }
 
   function stabilityCell(r) {
@@ -1082,7 +1834,7 @@ googlevideo.com</textarea>
     if (allResults.length === 0) {
       resultsSection.style.display = 'none';
       emptyState.style.display = 'block';
-      emptyState.textContent = 'No results yet — add your DNS list and run a check.';
+      emptyState.textContent = t('emptyState');
       return;
     }
     resultsSection.style.display = 'block';
@@ -1092,11 +1844,9 @@ googlevideo.com</textarea>
       <tr class="v-${badgeClass(r.verdict)}">
         <td class="rank">${i + 1}</td>
         <td>${serverCell(r.server)}</td>
-        <td>${escapeHtml(r.domain)}</td>
-        <td>${ipCell(r.ip, r.error)}</td>
-        <td>${r.resolve_ms != null ? r.resolve_ms.toFixed(0) + ' ms' : '<span class="muted">—</span>'}</td>
-        <td>${r.ping.avg_ms != null ? r.ping.avg_ms.toFixed(1) + ' ms' : '<span class="muted">—</span>'}</td>
-        <td>${r.ping.loss != null ? (r.ping.loss * 100).toFixed(0) + '%' : '<span class="muted">—</span>'}</td>
+        <td title="${escapeHtml(r.domain)}">${escapeHtml(r.domain)}</td>
+        <td>${ipCell(r.ip, r.error, r.resolve_ms)}</td>
+        <td>${pingLossCell(r)}</td>
         <td>${tlsSummary(r.tls)}</td>
         <td>${stabilityCell(r)}</td>
         <td><div class="score-bar-wrap"><span>${r.score}</span><div class="score-bar"><div class="score-bar-fill" style="width:${r.score}%; background:${scoreColor(r.score)}"></div></div></div></td>
@@ -1360,7 +2110,7 @@ googlevideo.com</textarea>
     aggMap = new Map();
     resultsSection.style.display = 'none';
     emptyState.style.display = 'block';
-    emptyState.textContent = 'No results yet — add your DNS list and run a check.';
+    emptyState.textContent = t('emptyState');
     progressWrap.classList.remove('show');
     progressFill.style.width = '0%';
     progressLabel.textContent = 'Idle';
