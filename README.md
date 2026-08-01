@@ -23,16 +23,19 @@ So this is a single Python script with **zero external dependencies**. Run it, a
 ## Features
 
 - Ranked results (0–100 score, Excellent / Good / Poor / Blocked) combining resolution, ping loss, latency, and content validity
-- **Provider range scanning** — 29 Iranian ISP/provider CIDR blocks (657 ranges) built in. Pick one or more, choose sequential (drag to set scan priority) or random order, cap total IPs scanned, and it samples candidate DNS servers straight out of those ranges
+- **Three ways to feed it DNS servers:**
+  - **Manual list** — paste any IPs, `ip:port`, or hostnames
+  - **Provider ranges** — 29 Iranian ISP/infrastructure CIDR blocks (657 ranges) built in. Pick one or more providers, expand any of them to select individual ranges (all selected by default), use **Select all** / **Clear all**, drag to set scan priority for sequential order or let it sample randomly, and cap the total IPs scanned so it never runs away
+  - **Public DNS** — 17 well-known resolvers (Cloudflare, Google, Quad9, AdGuard, NextDNS, and more), each with a short label (privacy-focused, ad-blocking, family filter, etc.)
 - **Stress test mode** — repeats the full test across multiple stages with a delay in between, and reports a stability score, so you can catch a resolver that works once and then drops
 - **Pause / resume** mid-scan
-- English / فارسی UI with a first-run language picker and a VPN/proxy/DNS reminder before you start
+- A live scan-status readout (IPs scanned / left, tests done / left) and an inline chart under the Run button that fills in as results stream in
+- English / فارسی UI with full RTL support — first run asks your language, then reminds you to turn off any VPN/proxy/custom DNS before testing, then asks which of the 22 real Iranian ISPs/mobile carriers (MCI, Irancell, Rightel, Shatel, Asiatech, and more, including MVNOs) you're on, so results and the snapshot are labeled correctly
 - Hover-to-copy chips for both DNS servers and resolved IPs
 - One-click **Copy DNS servers**, **Copy results**, CSV export, JSON export
-- **Snapshot Result** — renders a shareable PNG of your top 10 DNS servers with score bars and a mini overview chart
-- Live animated background that reacts to test results as they stream in
+- **Snapshot Result** — renders a shareable PNG of your top 10 DNS servers with score bars, a mini overview chart, your operator, and your Telegram handle
 - Filter by domain or status (working only / excellent only / top 10)
-- Compact results table — every column fits on screen on desktop, no horizontal scrolling
+- Compact results table that fits on screen with no horizontal scrolling on desktop, and scrolls normally on mobile
 
 ## Quick start
 
@@ -55,11 +58,12 @@ A `ping` binary is required for packet loss / latency numbers. It ships by defau
 
 ## Using it
 
-1. Paste your DNS servers, one per line (`1.1.1.1`, `8.8.8.8`, `ip:port`, or a hostname).
-2. Enter one or more target domains (e.g. `youtube.com`, `googlevideo.com` — testing more than one checks the whole delivery chain, not just the front page).
-3. Optionally enable **Stress test** under the target panel to repeat the test over multiple time-separated stages.
-4. Click **Run signal check**.
-5. Filter, sort by any column, then **Snapshot Result**, **Copy results**, or export CSV/JSON.
+1. First run: pick English or فارسی, confirm you've turned off any VPN/proxy/custom DNS, and tell it which network operator you're actually on.
+2. Choose a DNS source — paste your own list, pick provider ranges to scan, or pick from the public DNS list (or run each separately and compare).
+3. Enter one or more target domains (e.g. `youtube.com`, `googlevideo.com` — testing more than one checks the whole delivery chain, not just the front page).
+4. Pick **Normal test** or **Stress test** (multiple stages over time).
+5. Click **Run signal check** — watch the live scan status and chart, pause/resume anytime.
+6. Filter, sort by any column, then **Snapshot Result**, **Copy results**, or export CSV/JSON.
 
 ## Scoring
 
@@ -70,9 +74,11 @@ A `ping` binary is required for packet loss / latency numbers. It ships by defau
 | Latency | 15 | Curve on average ping — faster scores higher |
 | Content check | 40 | Valid cert + real response for the target hostname at that IP |
 
+Stress test mode averages the score across stages and penalizes inconsistency, so a resolver that only works some of the time scores lower than one that works reliably.
+
 ## Privacy
 
-Everything runs on `127.0.0.1`. No analytics, no external calls except the DNS servers and IPs you explicitly list, no data collection of any kind.
+Everything runs on `127.0.0.1`. No analytics, no external calls except the DNS servers and IPs you explicitly list or select, no data collection of any kind. Your language and operator choice are remembered locally in your browser (`localStorage`) so you're not asked again next time.
 
 ## License
 

@@ -729,14 +729,29 @@ INDEX_HTML = r"""<!doctype html>
   .hint{font-size:11.5px; color:var(--text-faint); margin-top:5px;}
   .advanced summary{cursor:pointer; font-size:12.5px; color:var(--text-dim); font-family:var(--mono); margin:6px 0 12px;}
   .advanced[open] summary{margin-bottom:14px;}
-  .provider-list{max-height:260px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; background:#0c1319;}
-  .provider-item{display:flex; align-items:center; gap:10px; padding:9px 12px; border-bottom:1px solid var(--line-soft); cursor:pointer; font-size:12.5px;}
+  .provider-toolbar{display:flex; gap:8px; margin-bottom:10px;}
+  .provider-toolbar input[type=text]{flex:1;}
+  .mini-btn{background:transparent; border:1px solid var(--line); color:var(--text-dim); font-family:var(--mono);
+    font-size:11.5px; padding:0 12px; border-radius:6px; cursor:pointer; white-space:nowrap;}
+  .mini-btn:hover{border-color:var(--signal-dim); color:var(--signal);}
+  .provider-list{max-height:280px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; background:#0c1319;}
+  .provider-item{border-bottom:1px solid var(--line-soft);}
   .provider-item:last-child{border-bottom:none;}
-  .provider-item:hover{background:#0e1620;}
-  .provider-item input[type=checkbox]{width:auto; accent-color:var(--signal); cursor:pointer;}
-  .provider-item .p-name{flex:1; color:var(--text); font-family:var(--sans);}
-  .provider-item .p-count{color:var(--text-faint); font-family:var(--mono); font-size:11px; white-space:nowrap;}
-  .provider-item.disabled{opacity:.35; cursor:not-allowed;}
+  .provider-item-row{display:flex; align-items:center; gap:10px; padding:9px 12px; font-size:12.5px;}
+  .provider-item-row:hover{background:#0e1620;}
+  .provider-item-row input[type=checkbox]{width:auto; accent-color:var(--signal); cursor:pointer; flex-shrink:0;}
+  .provider-item-row .p-name{flex:1; color:var(--text); font-family:var(--sans); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .provider-item-row .p-count{color:var(--text-faint); font-family:var(--mono); font-size:11px; white-space:nowrap;}
+  .expand-btn{background:transparent; border:none; color:var(--text-faint); cursor:pointer; font-size:10px; padding:4px 2px;}
+  .expand-btn:hover{color:var(--signal);}
+  .range-sublist{background:#080d11; padding:4px 0 4px 34px; max-height:180px; overflow-y:auto;}
+  .range-item{display:flex; align-items:center; gap:8px; padding:5px 12px 5px 0; font-family:var(--mono); font-size:11.5px; color:var(--text-dim); cursor:pointer;}
+  .range-item input[type=checkbox]{width:auto; accent-color:var(--signal); cursor:pointer;}
+  .range-item:hover{color:var(--text);}
+  .public-dns-row{cursor:pointer;}
+  .dns-ip-mono{font-family:var(--mono); font-size:11.5px; color:var(--ip); white-space:nowrap;}
+  .dns-tag{background:#123324; color:var(--signal); border:1px solid var(--signal-dim); border-radius:20px;
+    font-family:var(--mono); font-size:10px; padding:3px 9px; white-space:nowrap;}
   .selected-ranges-box{margin-top:16px; border:1px solid var(--line); border-radius:8px; padding:12px; background:#0c1319;}
   .selected-range-item{
     display:flex; align-items:center; gap:8px; background:var(--panel); border:1px solid var(--line);
@@ -745,13 +760,15 @@ INDEX_HTML = r"""<!doctype html>
   .selected-range-item:last-child{margin-bottom:0;}
   .selected-range-item.dragging{opacity:.4;}
   .selected-range-item .drag-handle{color:var(--text-faint); font-size:13px;}
-  .selected-range-item .sr-name{flex:1;}
-  .selected-range-item .sr-count{color:var(--text-faint); font-family:var(--mono); font-size:11px;}
+  .selected-range-item .sr-name{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .selected-range-item .sr-count{color:var(--text-faint); font-family:var(--mono); font-size:11px; white-space:nowrap;}
   .mode-toggle{display:flex; gap:6px; background:#0c1319; border:1px solid var(--line); border-radius:8px; padding:4px; margin-bottom:8px;}
   .mode-opt{flex:1; background:transparent; border:none; border-radius:6px; color:var(--text-dim); font-family:var(--mono);
     font-size:12.5px; font-weight:600; padding:9px 10px; cursor:pointer; transition:background .15s ease, color .15s ease;}
   .mode-opt:hover{color:var(--text);}
   .mode-opt.active{background:var(--signal); color:#062018;}
+  .tests-estimate{font-family:var(--mono); font-size:11.5px; color:var(--text-dim); margin-bottom:10px; min-height:14px;}
+  .tests-estimate b{color:var(--signal);}
   .run-row{display:flex; gap:10px; margin-top:6px;}
   .run-row .run{margin-top:0;}
   .pause-btn{background:transparent; border:1px solid var(--line); color:var(--text); font-family:var(--mono);
@@ -771,6 +788,13 @@ INDEX_HTML = r"""<!doctype html>
   .progress-bar{height:5px; background:#0c1319; border-radius:3px; overflow:hidden; border:1px solid var(--line);}
   .progress-fill{height:100%; width:0%; background:linear-gradient(90deg,var(--signal-dim),var(--signal)); transition:width .2s ease;}
   .progress-label{font-family:var(--mono); font-size:11.5px; color:var(--text-faint); margin-top:6px;}
+  .live-chart{width:100%; height:74px; display:block; margin-top:12px; border:1px solid var(--line); border-radius:8px; background:#0c1319;}
+  .scan-status{margin-top:12px; border:1px solid var(--line); border-radius:8px; background:#0c1319; padding:12px 14px;}
+  .scan-status-row{display:flex; justify-content:space-between; align-items:center; font-family:var(--mono); font-size:12px; color:var(--text-dim);}
+  .scan-status-row + .scan-status-row{margin-top:8px;}
+  .scan-status-row b{color:var(--text); font-weight:600;}
+  .scan-status-bar{height:4px; background:#131c24; border-radius:3px; overflow:hidden; margin-top:6px;}
+  .scan-status-bar-fill{height:100%; background:linear-gradient(90deg,var(--signal-dim),var(--signal));}
   .results-header{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;}
   .results-header h2{font-family:var(--mono); font-size:15px; margin:0;}
   .results-actions{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
@@ -780,8 +804,14 @@ INDEX_HTML = r"""<!doctype html>
   .table-wrap{overflow-x:auto; border:1px solid var(--line); border-radius:10px; box-shadow:0 16px 40px -22px rgba(0,0,0,0.7);}
   .summary-bar{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; font-family:var(--mono); font-size:12px; color:var(--text-dim);}
   .summary-chip{display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:20px; background:#0c1319; border:1px solid var(--line);}
+  .summary-chip.muted-chip{color:var(--text-faint); font-style:italic;}
   .summary-chip .dot2{width:7px; height:7px; border-radius:50%;}
   table{width:100%; border-collapse:collapse; font-size:12.5px; table-layout:fixed;}
+  .ltr-table{direction:ltr;}
+  @media (max-width:720px){
+    #resultsTable{table-layout:auto; min-width:820px;}
+    #resultsTable td, #resultsTable th{white-space:nowrap; max-width:none; overflow:visible; text-overflow:clip;}
+  }
   thead th{text-align:left; font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-faint);
     padding:10px 10px; border-bottom:1px solid var(--line); background:#0c1319; position:sticky; top:0; cursor:pointer;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -853,6 +883,22 @@ INDEX_HTML = r"""<!doctype html>
   }
   .modal-btn:hover{background:#63eeb0;}
   .modal-btn.wide{width:100%;}
+  .modal-btn.secondary{background:transparent; border:1px solid var(--line); color:var(--text-dim);}
+  .modal-btn.secondary:hover{border-color:var(--text-dim); color:var(--text);}
+  .modal-card.wide-card{max-width:520px; text-align:left;}
+  html[dir="rtl"] .modal-card.wide-card{text-align:right;}
+  .operator-list{max-height:280px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; background:#0c1319; text-align:left;}
+  html[dir="rtl"] .operator-list{text-align:right;}
+  .operator-item{display:flex; align-items:center; padding:10px 14px; border-bottom:1px solid var(--line-soft);
+    cursor:pointer; font-size:13px; color:var(--text); font-family:var(--sans); transition:background .12s ease;}
+  .operator-item:last-child{border-bottom:none;}
+  .operator-item:hover{background:#123324; color:var(--signal);}
+  .operator-badge{display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:11.5px;
+    color:var(--text-dim); background:#0c1319; border:1px solid var(--line); border-radius:20px; padding:5px 12px; margin-top:10px;}
+  .operator-badge b{color:var(--signal); font-weight:600;}
+  .operator-badge button{background:none; border:none; color:var(--text-faint); font-family:var(--mono); font-size:11px;
+    cursor:pointer; text-decoration:underline; padding:0;}
+  .operator-badge button:hover{color:var(--signal);}
 </style>
 </head>
 <body>
@@ -881,12 +927,26 @@ INDEX_HTML = r"""<!doctype html>
   </div>
 </div>
 
+<div class="modal-overlay" id="operatorModal" style="display:none;">
+  <div class="modal-card wide-card">
+    <div class="modal-emoji">📶</div>
+    <h2 data-i18n="operatorTitle">Quick one — who's your network operator?</h2>
+    <p data-i18n="operatorBody">This helps label your results and snapshot properly. Pick the ISP/mobile carrier you're actually connected through right now.</p>
+    <input type="text" id="operatorSearch" data-i18n-placeholder="operatorSearchPh" placeholder="Search operators…" style="margin-bottom:12px;">
+    <div class="operator-list" id="operatorList"></div>
+    <div class="modal-btn-row" style="margin-top:16px;">
+      <button class="modal-btn secondary" id="operatorOtherBtn" data-i18n="operatorOtherBtn">Not sure / Other</button>
+    </div>
+  </div>
+</div>
+
 <div class="wrap">
   <div class="hero">
     <div class="hero-eyebrow"><span class="dot"></span> <span data-i18n="heroEyebrow">Runs locally · real DNS · real ICMP ping · real TLS check</span></div>
     <h1>Signal Check</h1>
     <p data-i18n="heroP">Test a list of DNS resolvers against a target domain. For each one: does it resolve, is the resolved IP actually reachable from your connection, how much packet loss and latency, and does it serve genuine content for that domain. Ranked best to worst, one-click export.</p>
     <p class="hero-note" data-i18n="heroNote">Every test below is executed by the Python process running on your machine — a real DNS query, a real ICMP ping, a real TLS handshake to the resolved IP with the correct hostname. Nothing is sent to a remote server.</p>
+    <div id="operatorBadgeWrap"></div>
   </div>
 
   <div class="grid">
@@ -896,6 +956,7 @@ INDEX_HTML = r"""<!doctype html>
       <div class="mode-toggle" style="margin-bottom:14px;">
         <button type="button" class="mode-opt active" id="tabManualBtn" data-i18n="tabManual">Manual list</button>
         <button type="button" class="mode-opt" id="tabProvidersBtn" data-i18n="tabProviders">Provider ranges</button>
+        <button type="button" class="mode-opt" id="tabPublicDnsBtn" data-i18n="tabPublicDns">Public DNS</button>
       </div>
 
       <div id="manualTab">
@@ -911,7 +972,11 @@ INDEX_HTML = r"""<!doctype html>
 
       <div id="providersTab" style="display:none;">
         <p class="sub" data-i18n="providersSub">Pick one or more Iranian ISP/provider ranges below. We'll scan a sample of IPs from inside them to find working DNS servers.</p>
-        <input type="text" id="providerSearch" data-i18n-placeholder="providersSearchPh" placeholder="Search providers…" style="margin-bottom:10px;">
+        <div class="provider-toolbar">
+          <input type="text" id="providerSearch" data-i18n-placeholder="providersSearchPh" placeholder="Search providers…">
+          <button type="button" class="mini-btn" id="providerSelectAll" data-i18n="selectAllBtn">Select all</button>
+          <button type="button" class="mini-btn" id="providerClearAll" data-i18n="clearAllBtn">Clear all</button>
+        </div>
         <div class="provider-list" id="providerList"></div>
 
         <div class="row2" style="margin-top:14px;">
@@ -934,6 +999,16 @@ INDEX_HTML = r"""<!doctype html>
           <div class="hint" data-i18n="selectedRangesHint" style="margin:0 0 8px;">Used only in "In order" mode — providers are scanned top to bottom.</div>
           <div id="selectedRangesList"></div>
         </div>
+      </div>
+
+      <div id="publicDnsTab" style="display:none;">
+        <p class="sub" data-i18n="publicDnsSub">Well-known public resolvers — pick any you want tested alongside or instead of local providers.</p>
+        <div class="provider-toolbar">
+          <span></span>
+          <button type="button" class="mini-btn" id="publicDnsSelectAll" data-i18n="selectAllBtn">Select all</button>
+          <button type="button" class="mini-btn" id="publicDnsClearAll" data-i18n="clearAllBtn">Clear all</button>
+        </div>
+        <div class="provider-list" id="publicDnsList"></div>
       </div>
 
       <details class="advanced" id="advDetails">
@@ -982,6 +1057,7 @@ googlevideo.com</textarea>
         </label>
       </div>
 
+      <div class="tests-estimate" id="testsEstimate"></div>
       <div class="run-row">
         <button class="run" id="runBtn" data-i18n="runBtn">Run signal check</button>
         <button class="pause-btn" id="pauseBtn" style="display:none;" data-i18n="pauseBtn">Pause</button>
@@ -990,6 +1066,8 @@ googlevideo.com</textarea>
         <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
         <div class="progress-label" id="progressLabel" data-i18n="idle">Idle</div>
       </div>
+      <canvas id="liveChart" class="live-chart"></canvas>
+      <div class="scan-status" id="scanStatus" style="display:none;"></div>
     </div>
   </div>
 
@@ -1014,21 +1092,21 @@ googlevideo.com</textarea>
     </div>
     <div class="summary-bar" id="summaryBar"></div>
     <div class="table-wrap">
-      <table id="resultsTable">
+      <table id="resultsTable" class="ltr-table" dir="ltr">
         <colgroup>
           <col style="width:3%"><col style="width:15%"><col style="width:12%"><col style="width:15%">
           <col style="width:12%"><col style="width:13%"><col style="width:9%"><col style="width:12%"><col style="width:9%">
         </colgroup>
         <thead><tr>
           <th data-sort="rank">#</th>
-          <th data-sort="server" data-i18n="thServer">DNS Server</th>
-          <th data-sort="domain" data-i18n="thDomain">Domain</th>
-          <th data-sort="ip" data-i18n="thIp">Resolved IP</th>
-          <th data-sort="ping" data-i18n="thPingLoss">Ping / Loss</th>
-          <th data-sort="tls" data-i18n="thContent">Content</th>
-          <th data-sort="stability" data-i18n="thStability">Stability</th>
-          <th data-sort="score" data-i18n="thScore">Score</th>
-          <th data-sort="verdict" data-i18n="thVerdict">Verdict</th>
+          <th data-sort="server">DNS Server</th>
+          <th data-sort="domain">Domain</th>
+          <th data-sort="ip">Resolved IP</th>
+          <th data-sort="ping">Ping / Loss</th>
+          <th data-sort="tls">Content</th>
+          <th data-sort="stability">Stability</th>
+          <th data-sort="score">Score</th>
+          <th data-sort="verdict">Verdict</th>
         </tr></thead>
         <tbody id="resultsBody"></tbody>
       </table>
@@ -1059,8 +1137,6 @@ googlevideo.com</textarea>
   let w = 0, h = 0, dpr = Math.min(2, window.devicePixelRatio || 1);
   let active = false;
   let t = 0;
-  const bars = [];
-  const MAX_BARS = 140;
 
   const VERDICT_COLOR = {
     excellent: '#4be3a0', good: '#b7d95a', poor: '#f2b03d', blocked: '#ef5b5b', unresolved: '#ef5b5b',
@@ -1108,45 +1184,66 @@ googlevideo.com</textarea>
     wv.phase += wv.speed * (active ? 1.6 : 1);
   }
 
-  function drawBars() {
-    if (bars.length === 0) return;
-    const bandH = Math.min(120, h * 0.16);
-    const bandBottom = h - 30;
-    const gap = 3;
-    const barW = Math.max(3, Math.min(7, w / MAX_BARS - gap));
-    const totalW = bars.length * (barW + gap);
-    let x = w - totalW;
-    for (const b of bars) {
-      const bh = Math.max(2, (b.score / 100) * bandH);
-      const grad = ctx.createLinearGradient(0, bandBottom - bh, 0, bandBottom);
-      grad.addColorStop(0, b.color);
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = grad;
-      ctx.globalAlpha = 0.55;
-      ctx.fillRect(x, bandBottom - bh, barW, bh);
-      ctx.globalAlpha = 1;
-      x += barW + gap;
-    }
-  }
-
   function frame() {
     ctx.clearRect(0, 0, w, h);
     drawGrid();
     waves.forEach(drawWave);
-    drawBars();
     t++;
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
   window.SignalBG = {
-    reset() { bars.length = 0; },
     setActive(v) { active = v; },
-    pushResult(score, verdict) {
-      bars.push({ score: score || 0, color: VERDICT_COLOR[verdict] || '#8ca0aa' });
-      if (bars.length > MAX_BARS) bars.shift();
-    },
   };
+
+  const liveCanvas = document.getElementById('liveChart');
+  if (liveCanvas) {
+    let lctx, lw = 0, lh = 0, ldpr = Math.min(2, window.devicePixelRatio || 1);
+    const bars = [];
+    const MAX_BARS = 160;
+
+    function resizeLive() {
+      const rect = liveCanvas.getBoundingClientRect();
+      lw = rect.width; lh = rect.height;
+      if (lw === 0 || lh === 0) return;
+      liveCanvas.width = lw * ldpr; liveCanvas.height = lh * ldpr;
+      lctx = liveCanvas.getContext('2d');
+      lctx.setTransform(ldpr, 0, 0, ldpr, 0, 0);
+      drawLive();
+    }
+    window.addEventListener('resize', resizeLive);
+    setTimeout(resizeLive, 50);
+
+    function drawLive() {
+      if (!lctx) return;
+      lctx.clearRect(0, 0, lw, lh);
+      if (bars.length === 0) return;
+      const gap = 3;
+      const barW = Math.max(3, Math.min(9, lw / MAX_BARS - gap));
+      let x = lw - bars.length * (barW + gap);
+      bars.forEach((b) => {
+        const bh = Math.max(2, (b.score / 100) * (lh - 6));
+        const grad = lctx.createLinearGradient(0, lh - bh, 0, lh);
+        grad.addColorStop(0, b.color);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        lctx.fillStyle = grad;
+        lctx.globalAlpha = 0.9;
+        lctx.fillRect(x, lh - bh, barW, bh);
+        lctx.globalAlpha = 1;
+        x += barW + gap;
+      });
+    }
+
+    window.LiveChart = {
+      reset() { bars.length = 0; drawLive(); },
+      push(score, verdict) {
+        bars.push({ score: score || 0, color: VERDICT_COLOR[verdict] || '#8ca0aa' });
+        if (bars.length > MAX_BARS) bars.shift();
+        drawLive();
+      },
+    };
+  }
 })();
 </script>
 <script>
@@ -1162,6 +1259,17 @@ googlevideo.com</textarea>
       dnsServersTitle: '01 · DNS Servers',
       tabManual: 'Manual list',
       tabProviders: 'Provider ranges',
+      tabPublicDns: 'Public DNS',
+      publicDnsSub: 'Well-known public resolvers — pick any you want tested alongside or instead of local providers.',
+      selectAllBtn: 'Select all',
+      clearAllBtn: 'Clear all',
+      operatorTitle: "Quick one — who's your network operator?",
+      operatorBody: "This helps label your results and snapshot properly. Pick the ISP/mobile carrier you're actually connected through right now.",
+      operatorSearchPh: 'Search operators…',
+      operatorOtherBtn: "Not sure / Other",
+      operatorConfirmBtn: 'Continue',
+      operatorChangeLbl: 'Change',
+      operatorLbl: 'Operator',
       manualSub: 'One per line. Plain IP, ip:port for a non-standard port, or a hostname (resolved locally first).',
       advancedSettings: 'Advanced settings',
       roundsLbl: 'Ping count (rounds)',
@@ -1193,6 +1301,11 @@ googlevideo.com</textarea>
       pauseBtn: 'Pause',
       resumeBtn: 'Resume',
       idle: 'Idle',
+      scanStatusIps: 'IPs',
+      scanStatusTests: 'Tests',
+      scanStatusScanned: 'scanned',
+      scanStatusLeft: 'left',
+      scanStatusOf: 'of',
       resultsTitle: 'Results',
       filterAllDomains: 'All domains',
       filterAllResults: 'All results',
@@ -1208,6 +1321,7 @@ googlevideo.com</textarea>
       thRank: '#', thServer: 'DNS Server', thDomain: 'Domain', thIp: 'Resolved IP',
       thPingLoss: 'Ping / Loss', thContent: 'Content', thStability: 'Stability', thScore: 'Score', thVerdict: 'Verdict',
       emptyState: 'No results yet — add your DNS list and run a check.',
+      noFilterMatch: 'No results match this filter.',
       runningState: 'Running tests…',
       footerLine: "Signal Check runs entirely on this machine. It opens real sockets to the DNS servers and IPs you list — treat any server you don't already trust with the same caution you would with any network tool.",
       scoringSummary: 'How the scoring works',
@@ -1218,6 +1332,8 @@ googlevideo.com</textarea>
       alertNeedServerDomain: 'Add at least one DNS server and one target domain.',
       alertNoResultsYet: 'No results yet — run a test first.',
       alertTooManyServers: (n, max) => `That's ${n} DNS servers — the limit is ${max} so a scan doesn't take forever. Trim your list or lower "Max IPs to scan".`,
+      testsEstimateStages: (ips, domains, stages, total) => `≈ <b>${ips}</b> IPs × ${domains} domain(s) × ${stages} stages = <b>${total}</b> tests total`,
+      testsEstimate: (ips, domains, total) => `≈ <b>${ips}</b> IPs × ${domains} domain(s) = <b>${total}</b> tests total`,
     },
     fa: {
       pageTitle: 'سیگنال چک — تست DNS روی سیستم خودت',
@@ -1227,6 +1343,17 @@ googlevideo.com</textarea>
       dnsServersTitle: '۰۱ · سرورهای DNS',
       tabManual: 'لیست دستی',
       tabProviders: 'رنج‌های اپراتورها',
+      tabPublicDns: 'DNS عمومی',
+      publicDnsSub: 'سرورهای DNS عمومی و شناخته‌شده — هر کدوم رو که می‌خوای کنار (یا به‌جای) اپراتورهای ایرانی تست بشه انتخاب کن.',
+      selectAllBtn: 'انتخاب همه',
+      clearAllBtn: 'پاک کردن همه',
+      operatorTitle: 'یه سوال کوچیک — اپراتورت چیه؟',
+      operatorBody: 'این کمک می‌کنه نتایج و اسنپ‌شاتت درست لیبل بخورن. همون اپراتور/شرکتی که الان واقعاً باهاش وصلی رو انتخاب کن.',
+      operatorSearchPh: 'جستجوی اپراتور…',
+      operatorOtherBtn: 'مطمئن نیستم / یه مورد دیگه',
+      operatorConfirmBtn: 'ادامه',
+      operatorChangeLbl: 'تغییر',
+      operatorLbl: 'اپراتور',
       manualSub: 'هر خط یه مورد. آی‌پی ساده، ip:port برای پورت غیر پیش‌فرض، یا یه هاست‌نیم (اول لوکال ریزالو می‌شه).',
       advancedSettings: 'تنظیمات پیشرفته',
       roundsLbl: 'تعداد پینگ (rounds)',
@@ -1258,6 +1385,11 @@ googlevideo.com</textarea>
       pauseBtn: 'مکث',
       resumeBtn: 'ادامه',
       idle: 'آماده',
+      scanStatusIps: 'آی‌پی',
+      scanStatusTests: 'تست',
+      scanStatusScanned: 'اسکن‌شده',
+      scanStatusLeft: 'باقی‌مانده',
+      scanStatusOf: 'از',
       resultsTitle: 'نتایج',
       filterAllDomains: 'همه‌ی دامنه‌ها',
       filterAllResults: 'همه‌ی نتایج',
@@ -1273,6 +1405,7 @@ googlevideo.com</textarea>
       thRank: '#', thServer: 'سرور DNS', thDomain: 'دامنه', thIp: 'آی‌پی',
       thPingLoss: 'پینگ / لاست', thContent: 'محتوا', thStability: 'پایداری', thScore: 'امتیاز', thVerdict: 'نتیجه',
       emptyState: 'هنوز نتیجه‌ای نیست — لیست DNS رو اضافه کن و تست رو بزن.',
+      noFilterMatch: 'هیچ نتیجه‌ای با این فیلتر مطابقت نداره.',
       runningState: 'در حال اجرای تست‌ها…',
       footerLine: 'سیگنال چک کاملاً روی همین سیستم اجرا می‌شه. این ابزار به سرورهای DNS و آی‌پی‌هایی که لیست می‌کنی، کانکشن واقعی برقرار می‌کنه — با هر سروری که بهش اعتماد نداری، همون احتیاطی رو داشته باش که با هر ابزار شبکه‌ی دیگه‌ای داری.',
       scoringSummary: 'امتیازدهی چطور کار می‌کنه',
@@ -1283,6 +1416,8 @@ googlevideo.com</textarea>
       alertNeedServerDomain: 'حداقل یه سرور DNS و یه دامنه‌ی هدف اضافه کن.',
       alertNoResultsYet: 'هنوز نتیجه‌ای نیست — اول یه تست بزن.',
       alertTooManyServers: (n, max) => `این شد ${n} تا سرور DNS — سقف مجاز ${max} تاست تا اسکن بی‌نهایت طول نکشه. لیستت رو کوتاه‌تر کن یا «حداکثر آی‌پی برای اسکن» رو کم کن.`,
+      testsEstimateStages: (ips, domains, stages, total) => `≈ <b>${ips}</b> آی‌پی × ${domains} دامنه × ${stages} مرحله = <b>${total}</b> تست`,
+      testsEstimate: (ips, domains, total) => `≈ <b>${ips}</b> آی‌پی × ${domains} دامنه = <b>${total}</b> تست`,
     },
   };
 
@@ -1365,6 +1500,7 @@ googlevideo.com</textarea>
   let isPaused = false;
   let currentJobId = null;
   let testMode = 'normal';
+  let userOperator = localStorage.getItem('signalcheck_operator_v2') || null;
 
   const modeNormalBtn = el('modeNormalBtn');
   const modeStressBtn = el('modeStressBtn');
@@ -1379,6 +1515,7 @@ googlevideo.com</textarea>
     modeHint.textContent = mode === 'stress'
       ? t('modeStressHint')
       : t('modeNormalHint');
+    updateTestsEstimate();
   }
   modeNormalBtn.addEventListener('click', () => setTestMode('normal'));
   modeStressBtn.addEventListener('click', () => setTestMode('stress'));
@@ -1392,16 +1529,150 @@ googlevideo.com</textarea>
     pauseBtn.classList.toggle('paused', isPaused);
   });
 
-  const MAX_SELECTED_PROVIDERS = 12;
+  const operatorModal = el('operatorModal');
+  const operatorListEl = el('operatorList');
+  const operatorSearchEl = el('operatorSearch');
+  const operatorBadgeWrap = el('operatorBadgeWrap');
+  let pendingRunAfterOperator = false;
+
+  const OPERATORS_LIST = [
+    { fa: 'همراه اول', en: 'MCI' },
+    { fa: 'ایرانسل', en: 'Irancell' },
+    { fa: 'رایتل', en: 'Rightel' },
+    { fa: 'شاتل', en: 'Shatel' },
+    { fa: 'آسیاتک', en: 'Asiatech' },
+    { fa: 'پارس آنلاین', en: 'Pars Online' },
+    { fa: 'های‌وب', en: 'HiWEB' },
+    { fa: 'پیشگامان', en: 'Pishgaman' },
+    { fa: 'مبین‌نت', en: 'MobinNet' },
+    { fa: 'مخابرات ایران', en: 'TCI' },
+    { fa: 'فن‌آوا', en: 'Fanava' },
+    { fa: 'داده‌گستر عصر نوین', en: 'HiWEB' },
+    { fa: 'رسپینا', en: 'Respina' },
+    { fa: 'تل‌سا', en: 'Telsa' },
+    { fa: 'لایزر', en: 'Laser' },
+    { fa: 'افرانت', en: 'Afranet' },
+    { fa: 'صبانت', en: 'Sabanet' },
+    { fa: 'دیده‌بان‌نت', en: 'DidebanNet' },
+    { fa: 'آپتل', en: 'Aptel', mvno: true },
+    { fa: 'سامانتل', en: 'Samantel', mvno: true },
+    { fa: 'شاتل موبایل', en: 'Shatel Mobile', mvno: true },
+    { fa: 'آذرتل', en: 'Azartel', mvno: true },
+  ];
+
+  function operatorKey(op) { return `${op.fa} (${op.en})`; }
+  function operatorLabel(op) {
+    const isFa = window.SignalI18n && window.SignalI18n.getLang() === 'fa';
+    const base = isFa ? `${op.fa} (${op.en})` : `${op.en} (${op.fa})`;
+    return op.mvno ? `${base} — MVNO` : base;
+  }
+
+  function renderOperatorBadge() {
+    if (!userOperator) { operatorBadgeWrap.innerHTML = ''; return; }
+    const label = userOperator === '__other__' ? t('operatorOtherBtn') : userOperator;
+    operatorBadgeWrap.innerHTML = `<div class="operator-badge">📶 ${t('operatorLbl')}: <b>${escapeHtml(label)}</b>
+      <button type="button" id="operatorChangeBtn">${t('operatorChangeLbl')}</button></div>`;
+    el('operatorChangeBtn').addEventListener('click', () => { pendingRunAfterOperator = false; openOperatorModal(); });
+  }
+
+  function renderOperatorList(filterText) {
+    const q = (filterText || '').toLowerCase();
+    operatorListEl.innerHTML = OPERATORS_LIST
+      .filter(op => op.fa.includes(filterText || '') || op.en.toLowerCase().includes(q))
+      .map(op => `<div class="operator-item" data-operator="${escapeHtml(operatorKey(op))}">${escapeHtml(operatorLabel(op))}</div>`)
+      .join('');
+  }
+  operatorSearchEl.addEventListener('input', () => renderOperatorList(operatorSearchEl.value));
+  operatorListEl.addEventListener('click', (e) => {
+    const item = e.target.closest('.operator-item');
+    if (!item) return;
+    chooseOperator(item.dataset.operator);
+  });
+  el('operatorOtherBtn').addEventListener('click', () => chooseOperator('__other__'));
+
+  function chooseOperator(name) {
+    userOperator = name;
+    localStorage.setItem('signalcheck_operator_v2', name);
+    operatorModal.style.display = 'none';
+    renderOperatorBadge();
+    if (pendingRunAfterOperator) { pendingRunAfterOperator = false; runTests(); }
+  }
+
+  function openOperatorModal() {
+    operatorSearchEl.value = '';
+    renderOperatorList('');
+    operatorModal.style.display = 'flex';
+  }
+
+  const PROVIDER_FA = {
+    'Iran Information Technology Company PJSC': 'شرکت فناوری اطلاعات ایران',
+    'Telecommunication Infrastructure Company': 'شرکت زیرساخت ارتباطات',
+    'Mobin Net Communication Company': 'شرکت ارتباطات مبین‌نت',
+    'Respina Networks & Beyond PJSC': 'شرکت شبکه‌های رسپینا',
+    'Afranet': 'افرانت',
+    "Tose'h Fanavari Ertebabat Pasargad Arian Co. PJS": 'شرکت توسعه فناوری ارتباطات پاسارگاد آریان',
+    'AbrArvan CDN and IaaS': 'ابرآروان',
+    'Parsan Lin Co. PJS': 'شرکت پارسان لین',
+    'Farahoosh Dena PLC': 'شرکت فراهوش دنا',
+    'GOSTARESH-E-ERTEBATAT-E MABNA COMPANY': 'شرکت گسترش ارتباطات مبنا',
+    'Khalij Fars Ettela Resan LTD': 'خلیج فارس اطلاع‌رسان',
+    'Faraso Samaneh Pasargad Ltd.': 'فراسو سامانه پاسارگاد',
+    'Sefroyek Pardaz Engineering PJSC': 'مهندسی صفرویک پردازش',
+    'Fanava Group': 'گروه فن‌آوا',
+    'Hamara System Tabriz Engineering Company': 'مهندسی هامارا سیستم تبریز',
+    'University of Tehran': 'دانشگاه تهران',
+    'Datak Company LLC': 'شرکت داتک',
+    'Sepanta Communication Development Co. Ltd': 'شرکت توسعه ارتباطات سپنتا',
+    'Institute for Research in Fundamental Sciences': 'پژوهشگاه دانش‌های بنیادی',
+    'Sharif University Of Technology': 'دانشگاه صنعتی شریف',
+    'ANDISHE SABZ KHAZAR CO. P.J.S.': 'شرکت اندیشه سبز خزر',
+    'Bozorg Net-e Aria': 'بزرگ‌نت آریا',
+    'IRIB (Islamic Republic of Iran Broadcasting)': 'صداوسیمای جمهوری اسلامی ایران',
+    'Green Web Samaneh Novin PJSC': 'شرکت گرین وب سامانه نوین',
+    'Vandad Vira Hooman LLC': 'شرکت ونداد ویرا هومن',
+    'Pejvak Ertebatat Atiyeh Roshan Company (P.J.S.)': 'شرکت پژواک ارتباطات آتیه روشن',
+    'Noavaran Fan Avazeh (Digikala)': 'نوآوران فن آوازه (دیجی‌کالا)',
+    'Homaye Jahan Nama Co.': 'شرکت همای جهان‌نما',
+    'Shiraz University': 'دانشگاه شیراز',
+  };
+
+  const PUBLIC_DNS_LIST = [
+    { ip: '1.1.1.1', name: 'Cloudflare', label_en: 'Privacy Focused', label_fa: 'حریم خصوصی' },
+    { ip: '1.0.0.1', name: 'Cloudflare (2)', label_en: 'Privacy Focused', label_fa: 'حریم خصوصی' },
+    { ip: '8.8.8.8', name: 'Google', label_en: 'Fast & Reliable', label_fa: 'سریع و پایدار' },
+    { ip: '8.8.4.4', name: 'Google (2)', label_en: 'Fast & Reliable', label_fa: 'سریع و پایدار' },
+    { ip: '9.9.9.9', name: 'Quad9', label_en: 'Blocks Malware', label_fa: 'ضد بدافزار' },
+    { ip: '149.112.112.112', name: 'Quad9 (2)', label_en: 'Blocks Malware', label_fa: 'ضد بدافزار' },
+    { ip: '208.67.222.222', name: 'OpenDNS', label_en: 'Family Safe', label_fa: 'مناسب خانواده' },
+    { ip: '208.67.220.220', name: 'OpenDNS (2)', label_en: 'Family Safe', label_fa: 'مناسب خانواده' },
+    { ip: '94.140.14.14', name: 'AdGuard', label_en: 'Ad Blocking', label_fa: 'مسدودساز تبلیغ' },
+    { ip: '94.140.15.15', name: 'AdGuard (2)', label_en: 'Ad Blocking', label_fa: 'مسدودساز تبلیغ' },
+    { ip: '45.90.28.0', name: 'NextDNS', label_en: 'Fully Customizable', label_fa: 'کاملاً قابل‌تنظیم' },
+    { ip: '185.228.168.9', name: 'CleanBrowsing', label_en: 'Family Filter', label_fa: 'فیلتر خانواده' },
+    { ip: '185.228.169.9', name: 'CleanBrowsing (2)', label_en: 'Family Filter', label_fa: 'فیلتر خانواده' },
+    { ip: '76.76.2.0', name: 'Control D', label_en: 'Custom Filtering', label_fa: 'فیلتر سفارشی' },
+    { ip: '64.6.64.6', name: 'Verisign', label_en: 'Privacy Focused', label_fa: 'حریم خصوصی' },
+    { ip: '8.26.56.26', name: 'Comodo Secure', label_en: 'Secure DNS', label_fa: 'دی‌ان‌اس امن' },
+    { ip: '156.154.70.1', name: 'Neustar', label_en: 'Secure & Fast', label_fa: 'امن و سریع' },
+  ];
+
   let dnsSourceMode = 'manual';
   let providers = [];
-  let selectedProviderNames = [];
+  let selectedProviders = [];
+  let expandedProviders = new Set();
   let orderMode = 'sequential';
+  let selectedPublicDns = new Set();
+
+  function providerDisplayName(name) {
+    return (window.SignalI18n && window.SignalI18n.getLang() === 'fa') && PROVIDER_FA[name] ? PROVIDER_FA[name] : name;
+  }
 
   const tabManualBtn = el('tabManualBtn');
   const tabProvidersBtn = el('tabProvidersBtn');
+  const tabPublicDnsBtn = el('tabPublicDnsBtn');
   const manualTab = el('manualTab');
   const providersTab = el('providersTab');
+  const publicDnsTab = el('publicDnsTab');
   const providerListEl = el('providerList');
   const providerSearchEl = el('providerSearch');
   const selectedRangesBox = el('selectedRangesBox');
@@ -1409,21 +1680,21 @@ googlevideo.com</textarea>
   const maxIpsEl = el('maxIps');
   const orderSeqBtn = el('orderSeqBtn');
   const orderRandBtn = el('orderRandBtn');
+  const publicDnsListEl = el('publicDnsList');
 
-  tabManualBtn.addEventListener('click', () => {
-    dnsSourceMode = 'manual';
-    tabManualBtn.classList.add('active');
-    tabProvidersBtn.classList.remove('active');
-    manualTab.style.display = 'block';
-    providersTab.style.display = 'none';
-  });
-  tabProvidersBtn.addEventListener('click', () => {
-    dnsSourceMode = 'providers';
-    tabProvidersBtn.classList.add('active');
-    tabManualBtn.classList.remove('active');
-    providersTab.style.display = 'block';
-    manualTab.style.display = 'none';
-  });
+  function activateTab(mode) {
+    dnsSourceMode = mode;
+    tabManualBtn.classList.toggle('active', mode === 'manual');
+    tabProvidersBtn.classList.toggle('active', mode === 'providers');
+    tabPublicDnsBtn.classList.toggle('active', mode === 'publicdns');
+    manualTab.style.display = mode === 'manual' ? 'block' : 'none';
+    providersTab.style.display = mode === 'providers' ? 'block' : 'none';
+    publicDnsTab.style.display = mode === 'publicdns' ? 'block' : 'none';
+    updateTestsEstimate();
+  }
+  tabManualBtn.addEventListener('click', () => activateTab('manual'));
+  tabProvidersBtn.addEventListener('click', () => activateTab('providers'));
+  tabPublicDnsBtn.addEventListener('click', () => activateTab('publicdns'));
 
   orderSeqBtn.addEventListener('click', () => {
     orderMode = 'sequential';
@@ -1436,51 +1707,142 @@ googlevideo.com</textarea>
     orderSeqBtn.classList.remove('active');
   });
 
-  function renderProviderList(filterText) {
-    const q = (filterText || '').toLowerCase();
-    providerListEl.innerHTML = providers
-      .filter(p => p.name.toLowerCase().includes(q))
-      .map(p => {
-        const checked = selectedProviderNames.includes(p.name);
-        const disabled = !checked && selectedProviderNames.length >= MAX_SELECTED_PROVIDERS;
-        return `<label class="provider-item${disabled ? ' disabled' : ''}">
-          <input type="checkbox" data-provider="${escapeHtml(p.name)}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}>
-          <span class="p-name">${escapeHtml(p.name)}</span>
-          <span class="p-count">${p.ranges.length} ${t('rangesUnit')}</span>
-        </label>`;
-      }).join('');
+  function renderPublicDnsList() {
+    publicDnsListEl.innerHTML = PUBLIC_DNS_LIST.map((d) => {
+      const checked = selectedPublicDns.has(d.ip);
+      const label = (window.SignalI18n && window.SignalI18n.getLang() === 'fa') ? d.label_fa : d.label_en;
+      return `<label class="provider-item-row public-dns-row">
+        <input type="checkbox" data-dns-ip="${escapeHtml(d.ip)}" ${checked ? 'checked' : ''}>
+        <span class="p-name">${escapeHtml(d.name)}</span>
+        <span class="dns-ip-mono">${escapeHtml(d.ip)}</span>
+        <span class="dns-tag">${escapeHtml(label)}</span>
+      </label>`;
+    }).join('');
+  }
+  publicDnsListEl.addEventListener('change', (e) => {
+    const cb = e.target.closest('input[data-dns-ip]');
+    if (!cb) return;
+    if (cb.checked) selectedPublicDns.add(cb.dataset.dnsIp);
+    else selectedPublicDns.delete(cb.dataset.dnsIp);
+    updateTestsEstimate();
+  });
+  el('publicDnsSelectAll').addEventListener('click', () => {
+    PUBLIC_DNS_LIST.forEach(d => selectedPublicDns.add(d.ip));
+    renderPublicDnsList();
+    updateTestsEstimate();
+  });
+  el('publicDnsClearAll').addEventListener('click', () => {
+    selectedPublicDns.clear();
+    renderPublicDnsList();
+    updateTestsEstimate();
+  });
+
+  function findSelected(name) {
+    return selectedProviders.find(sp => sp.name === name);
   }
 
-  providerListEl.addEventListener('change', (e) => {
-    const cb = e.target.closest('input[type=checkbox]');
-    if (!cb) return;
-    const name = cb.dataset.provider;
-    if (cb.checked) {
-      if (selectedProviderNames.length >= MAX_SELECTED_PROVIDERS) { cb.checked = false; alert(t('limitReached')); return; }
-      selectedProviderNames.push(name);
-    } else {
-      selectedProviderNames = selectedProviderNames.filter(n => n !== name);
+  function renderProviderList(filterText) {
+    const q = (filterText || '').toLowerCase();
+    const filtered = providers.filter((p) => {
+      const disp = providerDisplayName(p.name).toLowerCase();
+      return p.name.toLowerCase().includes(q) || disp.includes((filterText || '').toLowerCase());
+    });
+    providerListEl.innerHTML = filtered.map((p) => {
+      const sel = findSelected(p.name);
+      const checked = !!sel;
+      const expanded = expandedProviders.has(p.name);
+      const selCount = sel ? sel.ranges.size : 0;
+      const rangesHtml = expanded ? `<div class="range-sublist">` + p.ranges.map((r) => {
+        const rChecked = sel ? sel.ranges.has(r) : true;
+        return `<label class="range-item">
+          <input type="checkbox" data-provider="${escapeHtml(p.name)}" data-range="${escapeHtml(r)}" ${rChecked ? 'checked' : ''}>
+          <span>${escapeHtml(r)}</span>
+        </label>`;
+      }).join('') + `</div>` : '';
+      return `<div class="provider-item">
+          <div class="provider-item-row">
+            <input type="checkbox" data-provider-toggle="${escapeHtml(p.name)}" ${checked ? 'checked' : ''}>
+            <span class="p-name">${escapeHtml(providerDisplayName(p.name))}</span>
+            <span class="p-count">${checked ? selCount + '/' : ''}${p.ranges.length} ${t('rangesUnit')}</span>
+            <button type="button" class="expand-btn" data-expand="${escapeHtml(p.name)}">${expanded ? '▲' : '▼'}</button>
+          </div>
+          ${rangesHtml}
+        </div>`;
+    }).join('');
+  }
+
+  providerListEl.addEventListener('click', (e) => {
+    const expandBtn = e.target.closest('button[data-expand]');
+    if (expandBtn) {
+      const name = expandBtn.dataset.expand;
+      if (expandedProviders.has(name)) expandedProviders.delete(name);
+      else expandedProviders.add(name);
+      renderProviderList(providerSearchEl.value);
     }
-    renderProviderList(providerSearchEl.value);
-    renderSelectedRanges();
+  });
+
+  providerListEl.addEventListener('change', (e) => {
+    const toggleCb = e.target.closest('input[data-provider-toggle]');
+    if (toggleCb) {
+      const name = toggleCb.dataset.providerToggle;
+      const p = providers.find(pp => pp.name === name);
+      if (toggleCb.checked) {
+        if (!findSelected(name)) selectedProviders.push({ name, ranges: new Set(p.ranges) });
+      } else {
+        selectedProviders = selectedProviders.filter(sp => sp.name !== name);
+      }
+      renderProviderList(providerSearchEl.value);
+      renderSelectedRanges();
+      return;
+    }
+    const rangeCb = e.target.closest('input[data-range]');
+    if (rangeCb) {
+      const name = rangeCb.dataset.provider;
+      const range = rangeCb.dataset.range;
+      let sel = findSelected(name);
+      if (!sel) {
+        const p = providers.find(pp => pp.name === name);
+        sel = { name, ranges: new Set() };
+        selectedProviders.push(sel);
+      }
+      if (rangeCb.checked) sel.ranges.add(range);
+      else sel.ranges.delete(range);
+      if (sel.ranges.size === 0) selectedProviders = selectedProviders.filter(sp => sp.name !== name);
+      renderProviderList(providerSearchEl.value);
+      renderSelectedRanges();
+    }
   });
 
   providerSearchEl.addEventListener('input', () => renderProviderList(providerSearchEl.value));
 
+  el('providerSelectAll').addEventListener('click', () => {
+    providers.forEach((p) => {
+      if (!findSelected(p.name)) selectedProviders.push({ name: p.name, ranges: new Set(p.ranges) });
+    });
+    renderProviderList(providerSearchEl.value);
+    renderSelectedRanges();
+  });
+  el('providerClearAll').addEventListener('click', () => {
+    selectedProviders = [];
+    renderProviderList(providerSearchEl.value);
+    renderSelectedRanges();
+  });
+
   let dragSrcIndex = null;
   function renderSelectedRanges() {
-    if (selectedProviderNames.length === 0) {
+    updateTestsEstimate();
+    if (selectedProviders.length === 0) {
       selectedRangesBox.style.display = 'none';
       return;
     }
     selectedRangesBox.style.display = 'block';
-    selectedRangesList.innerHTML = selectedProviderNames.map((name, i) => {
-      const p = providers.find(pp => pp.name === name);
-      const count = p ? p.ranges.length : 0;
+    selectedRangesList.innerHTML = selectedProviders.map((sp, i) => {
+      const p = providers.find(pp => pp.name === sp.name);
+      const total = p ? p.ranges.length : sp.ranges.size;
       return `<div class="selected-range-item" draggable="true" data-index="${i}">
         <span class="drag-handle">⠿</span>
-        <span class="sr-name">${escapeHtml(name)}</span>
-        <span class="sr-count">${count} ${t('rangesUnit')}</span>
+        <span class="sr-name">${escapeHtml(providerDisplayName(sp.name))}</span>
+        <span class="sr-count">${sp.ranges.size}/${total} ${t('rangesUnit')}</span>
       </div>`;
     }).join('');
 
@@ -1495,8 +1857,8 @@ googlevideo.com</textarea>
         e.preventDefault();
         const dstIndex = parseInt(item.dataset.index, 10);
         if (dragSrcIndex === null || dragSrcIndex === dstIndex) return;
-        const moved = selectedProviderNames.splice(dragSrcIndex, 1)[0];
-        selectedProviderNames.splice(dstIndex, 0, moved);
+        const moved = selectedProviders.splice(dragSrcIndex, 1)[0];
+        selectedProviders.splice(dstIndex, 0, moved);
         dragSrcIndex = null;
         renderSelectedRanges();
       });
@@ -1506,11 +1868,20 @@ googlevideo.com</textarea>
   fetch('/api/ranges').then(r => r.json()).then((data) => {
     providers = data.providers || [];
     renderProviderList('');
+    renderPublicDnsList();
+    updateTestsEstimate();
   }).catch(() => {});
 
+  maxIpsEl.addEventListener('input', updateTestsEstimate);
+  el('domainList').addEventListener('input', updateTestsEstimate);
+  el('dnsList').addEventListener('input', updateTestsEstimate);
+  el('stages').addEventListener('input', updateTestsEstimate);
+
   window.SignalI18nExtra = () => {
-    if (providers.length) { renderProviderList(providerSearchEl.value); renderSelectedRanges(); }
+    if (providers.length) { renderProviderList(providerSearchEl.value); renderSelectedRanges(); renderPublicDnsList(); }
     modeHint.textContent = t(testMode === 'stress' ? 'modeStressHint' : 'modeNormalHint');
+    renderOperatorBadge();
+    updateTestsEstimate();
   };
 
   function shuffleArr(arr) {
@@ -1540,31 +1911,79 @@ googlevideo.com</textarea>
     return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
   }
 
-  function generateCandidateIps(orderedProviderNames, mode, cap) {
-    const rangeList = [];
-    orderedProviderNames.forEach((name) => {
-      const p = providers.find(pp => pp.name === name);
-      if (p) rangeList.push(...p.ranges);
-    });
-    const R = rangeList.length;
+  function collectOrderedRanges() {
+    const list = [];
+    selectedProviders.forEach((sp) => { list.push(...sp.ranges); });
+    return list;
+  }
+
+  function generateCandidateIps(rangeCidrs, mode, cap) {
+    const R = rangeCidrs.length;
     if (R === 0 || cap <= 0) return [];
-    const perRangeShare = Math.max(1, Math.floor(cap / R));
-    const ranges = mode === 'random' ? shuffleArr(rangeList) : rangeList;
+    const ranges = mode === 'random' ? shuffleArr(rangeCidrs) : rangeCidrs;
+    const meta = ranges.map((cidr) => {
+      try {
+        const { first, size } = cidrToIntRange(cidr);
+        return { first, size, taken: 0 };
+      } catch (e) {
+        return { first: 0, size: 0, taken: 0 };
+      }
+    }).filter(m => m.size > 0);
+    if (meta.length === 0) return [];
+
+    let remaining = cap;
+    const share = Math.max(1, Math.floor(cap / meta.length));
+    meta.forEach((m) => { m.taken = Math.min(share, m.size); remaining -= m.taken; });
+
+    let progress = true;
+    while (remaining > 0 && progress) {
+      progress = false;
+      for (const m of meta) {
+        if (remaining <= 0) break;
+        if (m.taken < m.size) { m.taken += 1; remaining -= 1; progress = true; }
+      }
+    }
+
     let pool = [];
-    ranges.forEach((cidr) => {
-      let first, last, size;
-      try { ({ first, last, size } = cidrToIntRange(cidr)); } catch (e) { return; }
-      if (size <= 0) return;
-      const take = Math.min(perRangeShare, size);
+    meta.forEach((m) => {
       if (mode === 'random') {
-        const idxs = shuffleArr(Array.from({ length: size }, (_, i) => i)).slice(0, take);
-        idxs.forEach(i => pool.push(intToIp(first + i)));
+        const idxs = shuffleArr(Array.from({ length: m.size }, (_, i) => i)).slice(0, m.taken);
+        idxs.forEach(i => pool.push(intToIp(m.first + i)));
       } else {
-        for (let i = 0; i < take; i++) pool.push(intToIp(first + i));
+        for (let i = 0; i < m.taken; i++) pool.push(intToIp(m.first + i));
       }
     });
     if (mode === 'random') pool = shuffleArr(pool);
     return pool.slice(0, cap);
+  }
+
+  function estimateServerCount() {
+    if (dnsSourceMode === 'providers') {
+      const rangeCidrs = collectOrderedRanges();
+      if (!rangeCidrs.length) return 0;
+      const cap = Math.max(10, Math.min(1000, parseInt(maxIpsEl.value, 10) || 150));
+      let capacity = 0;
+      for (const cidr of rangeCidrs) {
+        try { capacity += cidrToIntRange(cidr).size; } catch (e) { /* skip invalid */ }
+        if (capacity >= cap) break;
+      }
+      return Math.min(cap, capacity);
+    }
+    if (dnsSourceMode === 'publicdns') return selectedPublicDns.size;
+    return parseList(el('dnsList').value).length;
+  }
+
+  function updateTestsEstimate() {
+    const ips = estimateServerCount();
+    const domains = parseList(el('domainList').value).length;
+    const estEl = el('testsEstimate');
+    if (!ips || !domains) { estEl.innerHTML = ''; return; }
+    if (testMode === 'stress') {
+      const stages = Math.max(2, parseInt(el('stages').value, 10) || 3);
+      estEl.innerHTML = t('testsEstimateStages', ips, domains, stages, ips * domains * stages);
+    } else {
+      estEl.innerHTML = t('testsEstimate', ips, domains, ips * domains);
+    }
   }
 
   function parseList(text) {
@@ -1628,9 +2047,12 @@ googlevideo.com</textarea>
     if (running) return;
     let servers;
     if (dnsSourceMode === 'providers') {
-      if (selectedProviderNames.length === 0) { alert(t('noProvidersSelected')); return; }
+      const rangeCidrs = collectOrderedRanges();
+      if (rangeCidrs.length === 0) { alert(t('noProvidersSelected')); return; }
       const cap = Math.max(10, Math.min(1000, parseInt(maxIpsEl.value, 10) || 150));
-      servers = generateCandidateIps(selectedProviderNames, orderMode, cap);
+      servers = generateCandidateIps(rangeCidrs, orderMode, cap);
+    } else if (dnsSourceMode === 'publicdns') {
+      servers = Array.from(selectedPublicDns);
     } else {
       servers = parseList(el('dnsList').value);
     }
@@ -1645,6 +2067,24 @@ googlevideo.com</textarea>
     const stages = stressOn ? Math.max(2, parseInt(el('stages').value, 10) || 3) : 1;
     const stageInterval = stressOn ? Math.max(1, parseFloat(el('stageInterval').value) || 5) : 0;
 
+    const totalIps = servers.length;
+    const totalTests = totalIps * domains.length * stages;
+    const scannedServers = new Set();
+    const scanStatusEl = el('scanStatus');
+
+    function updateScanStatus(doneTests) {
+      const ipsLeft = totalIps - scannedServers.size;
+      const testsLeft = totalTests - doneTests;
+      const testsPct = totalTests ? Math.round((doneTests / totalTests) * 100) : 0;
+      scanStatusEl.style.display = 'block';
+      scanStatusEl.innerHTML = `
+        <div class="scan-status-row"><span>${t('scanStatusIps')}</span> <b>${scannedServers.size} ${t('scanStatusOf')} ${totalIps}</b> <span>(${ipsLeft} ${t('scanStatusLeft')})</span></div>
+        <div class="scan-status-row"><span>${t('scanStatusTests')}</span> <b>${doneTests} ${t('scanStatusOf')} ${totalTests}</b> <span>(${testsLeft} ${t('scanStatusLeft')})</span></div>
+        <div class="scan-status-bar"><div class="scan-status-bar-fill" style="width:${testsPct}%"></div></div>
+      `;
+    }
+    updateScanStatus(0);
+
     running = true;
     isPaused = false;
     runBtn.disabled = true;
@@ -1653,7 +2093,8 @@ googlevideo.com</textarea>
     pauseBtn.textContent = t('pauseBtn');
     pauseBtn.classList.remove('paused');
     progressWrap.classList.add('show');
-    if (window.SignalBG) { window.SignalBG.reset(); window.SignalBG.setActive(true); }
+    if (window.SignalBG) window.SignalBG.setActive(true);
+    if (window.LiveChart) window.LiveChart.reset();
     allResults = [];
     aggMap = new Map();
     resultsSection.style.display = 'none';
@@ -1679,13 +2120,15 @@ googlevideo.com</textarea>
       } else if (msg.type === 'result') {
         ingestResult(msg.data);
         recomputeAggregated();
+        scannedServers.add(msg.data.server);
         const pct = Math.round((msg.done / msg.total) * 100);
         progressFill.style.width = pct + '%';
         const stageTxt = msg.data.stages_total > 1 ? ` (stage ${msg.data.stage}/${msg.data.stages_total})` : '';
         progressLabel.textContent = `${msg.done} / ${msg.total} tests complete${stageTxt}`;
+        updateScanStatus(msg.done);
         populateDomainFilter(domains);
         renderResults();
-        if (window.SignalBG) window.SignalBG.pushResult(msg.data.score, msg.data.verdict);
+        if (window.LiveChart) window.LiveChart.push(msg.data.score, msg.data.verdict);
       } else if (msg.type === 'done') {
         es.close();
         resetRunButton();
@@ -1703,7 +2146,8 @@ googlevideo.com</textarea>
     runBtn.disabled = false;
     runBtn.textContent = t('runBtn');
     pauseBtn.style.display = 'none';
-    if (window.SignalBG) { window.SignalBG.setActive(false); window.SignalBG.reset(); }
+    if (window.SignalBG) window.SignalBG.setActive(false);
+    if (window.LiveChart) window.LiveChart.reset();
   }
 
   function populateDomainFilter(domains) {
@@ -1818,7 +2262,10 @@ googlevideo.com</textarea>
 
   function renderSummaryBar(rows) {
     const summaryBar = el('summaryBar');
-    if (!rows.length) { summaryBar.innerHTML = ''; return; }
+    if (!rows.length) {
+      summaryBar.innerHTML = `<span class="summary-chip muted-chip">${t('noFilterMatch')}</span>`;
+      return;
+    }
     const counts = { excellent: 0, good: 0, poor: 0, bad: 0 };
     rows.forEach((r) => { counts[badgeClass(r.verdict)]++; });
     const labels = { excellent: 'Excellent', good: 'Good', poor: 'Poor', bad: 'Blocked' };
@@ -1959,8 +2406,11 @@ googlevideo.com</textarea>
     ctx.fillText('Top ' + top10.length + ' DNS Servers', PAD, 100);
 
     ctx.fillStyle = '#8ca0aa';
-    ctx.font = '400 15px "IBM Plex Sans", sans-serif';
-    ctx.fillText(`Target: ${meta.domains}  ·  ${meta.timestamp}`, PAD, 128);
+    ctx.font = '400 15px "IBM Plex Sans", "Vazirmatn", sans-serif';
+    const subtitleParts = [`Target: ${meta.domains}`];
+    if (meta.operator) subtitleParts.push(`Operator: ${meta.operator}`);
+    subtitleParts.push(meta.timestamp);
+    ctx.fillText(subtitleParts.join('  ·  '), PAD, 128);
 
     const chartW = 280, chartH = 60, chartX = W - PAD - chartW, chartY = 46;
     top10.forEach((r, i) => {
@@ -2087,7 +2537,11 @@ googlevideo.com</textarea>
     const rows = getFiltered();
     if (!rows.length) { alert('No results yet — run a test first.'); return; }
     const top10 = aggregateForSnapshot(rows);
-    const meta = { domains: uniqueDomains(rows).join(', ') || '—', timestamp: new Date().toLocaleString() };
+    const meta = {
+      domains: uniqueDomains(rows).join(', ') || '—',
+      timestamp: new Date().toLocaleString(),
+      operator: userOperator ? (userOperator === '__other__' ? t('operatorOtherBtn') : userOperator) : null,
+    };
     const prevText = btn.textContent;
     btn.textContent = 'Rendering…';
     btn.disabled = true;
@@ -2113,11 +2567,21 @@ googlevideo.com</textarea>
     emptyState.textContent = t('emptyState');
     progressWrap.classList.remove('show');
     progressFill.style.width = '0%';
-    progressLabel.textContent = 'Idle';
-    if (window.SignalBG) window.SignalBG.reset();
+    progressLabel.textContent = t('idle');
+    el('scanStatus').style.display = 'none';
+    el('scanStatus').innerHTML = '';
+    if (window.LiveChart) window.LiveChart.reset();
   });
 
-  runBtn.addEventListener('click', runTests);
+  runBtn.addEventListener('click', () => {
+    if (!userOperator) {
+      pendingRunAfterOperator = true;
+      openOperatorModal();
+      return;
+    }
+    runTests();
+  });
+  renderOperatorBadge();
 })();
 </script>
 </body>
