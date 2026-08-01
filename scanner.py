@@ -1627,7 +1627,7 @@ googlevideo.com</textarea>
     'Sharif University Of Technology': 'دانشگاه صنعتی شریف',
     'ANDISHE SABZ KHAZAR CO. P.J.S.': 'شرکت اندیشه سبز خزر',
     'Bozorg Net-e Aria': 'بزرگ‌نت آریا',
-    'IRIB (Islamic Republic of Iran Broadcasting)': 'صداوسیمای جمهوری اسلامی ایران',
+    'IRIB (Islamic Republic of Iran Broadcasting)': 'صداوسیمای ج.ا ایران',
     'Green Web Samaneh Novin PJSC': 'شرکت گرین وب سامانه نوین',
     'Vandad Vira Hooman LLC': 'شرکت ونداد ویرا هومن',
     'Pejvak Ertebatat Atiyeh Roshan Company (P.J.S.)': 'شرکت پژواک ارتباطات آتیه روشن',
