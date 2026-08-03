@@ -18,7 +18,6 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TELEGRAM_CHANNEL = '@MicroLab_SecZero'
-MAX_SCAN_SERVERS = 1000
 
 DNS_RANGE_PROVIDERS = [
     {'name': 'Iran Information Technology Company PJSC', 'ranges': [
@@ -654,9 +653,6 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 self._send_json({'error': f'bad request: {e}'}, 400)
                 return
-            if len(servers) > MAX_SCAN_SERVERS:
-                self._send_json({'error': f'too many DNS servers ({len(servers)}); limit is {MAX_SCAN_SERVERS}'}, 400)
-                return
             job_id = start_job(servers, domains, rounds, timeout, concurrency, stages, stage_interval)
             self._send_json({'job_id': job_id})
             return
@@ -734,6 +730,7 @@ INDEX_HTML = r"""<!doctype html>
   .mini-btn{background:transparent; border:1px solid var(--line); color:var(--text-dim); font-family:var(--mono);
     font-size:11.5px; padding:0 12px; border-radius:6px; cursor:pointer; white-space:nowrap;}
   .mini-btn:hover{border-color:var(--signal-dim); color:var(--signal);}
+  .scan-order-btn{margin-top:12px; padding:9px 16px; font-size:12px;}
   .provider-list{max-height:280px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; background:#0c1319;}
   .provider-item{border-bottom:1px solid var(--line-soft);}
   .provider-item:last-child{border-bottom:none;}
@@ -893,12 +890,49 @@ INDEX_HTML = r"""<!doctype html>
     cursor:pointer; font-size:13px; color:var(--text); font-family:var(--sans); transition:background .12s ease;}
   .operator-item:last-child{border-bottom:none;}
   .operator-item:hover{background:#123324; color:var(--signal);}
+  .operator-item.current{background:#0f1f18; color:var(--signal); font-weight:600;}
   .operator-badge{display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:11.5px;
     color:var(--text-dim); background:#0c1319; border:1px solid var(--line); border-radius:20px; padding:5px 12px; margin-top:10px;}
   .operator-badge b{color:var(--signal); font-weight:600;}
   .operator-badge button{background:none; border:none; color:var(--text-faint); font-family:var(--mono); font-size:11px;
     cursor:pointer; text-decoration:underline; padding:0;}
   .operator-badge button:hover{color:var(--signal);}
+
+  @media (max-width:640px){
+    .wrap{padding:24px 16px 60px;}
+    .hero{gap:10px; padding-bottom:20px; margin-bottom:24px;}
+    .hero-eyebrow{font-size:10.5px; letter-spacing:.08em;}
+    .hero p{font-size:13.5px;}
+    .hero-note{font-size:11.5px;}
+    .panel{padding:16px;}
+    .row2{grid-template-columns:1fr; gap:10px;}
+    .run-row{flex-direction:column;}
+    .pause-btn{width:100%;}
+    .mode-toggle{flex-wrap:wrap;}
+    .mode-opt{font-size:11.5px; padding:9px 6px; flex-basis:100%;}
+    .provider-toolbar{flex-wrap:wrap;}
+    .provider-toolbar input[type=text]{flex-basis:100%;}
+    .mini-btn{flex:1;}
+    .results-header{flex-direction:column; align-items:flex-start;}
+    .results-actions{width:100%;}
+    .results-actions .dl{flex:1 1 calc(50% - 8px); text-align:center;}
+    .filter{flex:1 1 calc(50% - 8px);}
+    .modal-card{padding:26px 20px;}
+    .modal-card h2{font-size:17px;}
+    .modal-card p{font-size:13px;}
+    .modal-btn{padding:12px 18px; font-size:13px;}
+    .scan-status-row{flex-wrap:wrap; gap:4px;}
+    .provider-item-row{flex-wrap:wrap; row-gap:4px;}
+    .provider-item-row .p-name{flex-basis:100%;}
+    .score-bar{width:44px;}
+  }
+  @media (max-width:420px){
+    .hero h1{font-size:24px;}
+    .modal-emoji{font-size:30px;}
+    .results-actions .dl{flex-basis:100%;}
+    .filter{flex-basis:100%;}
+    .operator-list, .provider-list{max-height:220px;}
+  }
 </style>
 </head>
 <body>
@@ -936,6 +970,18 @@ INDEX_HTML = r"""<!doctype html>
     <div class="operator-list" id="operatorList"></div>
     <div class="modal-btn-row" style="margin-top:16px;">
       <button class="modal-btn secondary" id="operatorOtherBtn" data-i18n="operatorOtherBtn">Not sure / Other</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="scanOrderModal" style="display:none;">
+  <div class="modal-card wide-card">
+    <div class="modal-emoji">🔀</div>
+    <h2 data-i18n="selectedRangesTitle">Scan priority (drag to reorder)</h2>
+    <p data-i18n="selectedRangesHint">Used only in "In order" mode — providers are scanned top to bottom.</p>
+    <div id="selectedRangesList"></div>
+    <div class="modal-btn-row" style="margin-top:16px;">
+      <button class="modal-btn wide" id="scanOrderDoneBtn" data-i18n="doneBtn">Done</button>
     </div>
   </div>
 </div>
@@ -982,7 +1028,7 @@ INDEX_HTML = r"""<!doctype html>
         <div class="row2" style="margin-top:14px;">
           <label class="field">
             <span class="lbl" data-i18n="maxIpsLbl">Max IPs to scan (total)</span>
-            <input type="number" id="maxIps" value="150" min="10" max="1000">
+            <input type="number" id="maxIps" value="150" min="10">
           </label>
           <label class="field">
             <span class="lbl" data-i18n="orderModeLbl">Scan order</span>
@@ -994,11 +1040,9 @@ INDEX_HTML = r"""<!doctype html>
         </div>
         <div class="hint" data-i18n="maxIpsHint">Kept low on purpose — every extra IP adds real scan time (DNS + ping + TLS check each). Spread across all the ranges you pick below.</div>
 
-        <div class="selected-ranges-box" id="selectedRangesBox" style="display:none;">
-          <div class="lbl" data-i18n="selectedRangesTitle" style="margin-bottom:6px;">Scan priority (drag to reorder)</div>
-          <div class="hint" data-i18n="selectedRangesHint" style="margin:0 0 8px;">Used only in "In order" mode — providers are scanned top to bottom.</div>
-          <div id="selectedRangesList"></div>
-        </div>
+        <button type="button" class="mini-btn scan-order-btn" id="openScanOrderBtn" style="display:none;">
+          <span data-i18n="scanOrderBtn">Scan priority</span> <span id="scanOrderCount"></span>
+        </button>
       </div>
 
       <div id="publicDnsTab" style="display:none;">
@@ -1284,6 +1328,8 @@ googlevideo.com</textarea>
       orderRandom: 'Random',
       selectedRangesTitle: 'Scan priority (drag to reorder)',
       selectedRangesHint: 'Used only in "In order" mode — providers are scanned top to bottom.',
+      scanOrderBtn: 'Scan priority',
+      doneBtn: 'Done',
       noProvidersSelected: 'Pick at least one provider above.',
       rangesUnit: 'ranges',
       limitReached: 'Provider limit reached — deselect one to add another.',
@@ -1331,7 +1377,6 @@ googlevideo.com</textarea>
       warnBtn: "Got it, let's go",
       alertNeedServerDomain: 'Add at least one DNS server and one target domain.',
       alertNoResultsYet: 'No results yet — run a test first.',
-      alertTooManyServers: (n, max) => `That's ${n} DNS servers — the limit is ${max} so a scan doesn't take forever. Trim your list or lower "Max IPs to scan".`,
       testsEstimateStages: (ips, domains, stages, total) => `≈ <b>${ips}</b> IPs × ${domains} domain(s) × ${stages} stages = <b>${total}</b> tests total`,
       testsEstimate: (ips, domains, total) => `≈ <b>${ips}</b> IPs × ${domains} domain(s) = <b>${total}</b> tests total`,
     },
@@ -1368,6 +1413,8 @@ googlevideo.com</textarea>
       orderRandom: 'تصادفی',
       selectedRangesTitle: 'اولویت اسکن (برای تغییر ترتیب، بکش)',
       selectedRangesHint: 'فقط تو حالت «به ترتیب» استفاده می‌شه — اپراتورها از بالا به پایین اسکن می‌شن.',
+      scanOrderBtn: 'اولویت اسکن',
+      doneBtn: 'تمام',
       noProvidersSelected: 'حداقل یه اپراتور از بالا انتخاب کن.',
       rangesUnit: 'رنج',
       limitReached: 'به سقف تعداد اپراتور رسیدی — یکی رو بردار تا بتونی یکی دیگه اضافه کنی.',
@@ -1415,7 +1462,6 @@ googlevideo.com</textarea>
       warnBtn: 'باشه، بزن بریم',
       alertNeedServerDomain: 'حداقل یه سرور DNS و یه دامنه‌ی هدف اضافه کن.',
       alertNoResultsYet: 'هنوز نتیجه‌ای نیست — اول یه تست بزن.',
-      alertTooManyServers: (n, max) => `این شد ${n} تا سرور DNS — سقف مجاز ${max} تاست تا اسکن بی‌نهایت طول نکشه. لیستت رو کوتاه‌تر کن یا «حداکثر آی‌پی برای اسکن» رو کم کن.`,
       testsEstimateStages: (ips, domains, stages, total) => `≈ <b>${ips}</b> آی‌پی × ${domains} دامنه × ${stages} مرحله = <b>${total}</b> تست`,
       testsEstimate: (ips, domains, total) => `≈ <b>${ips}</b> آی‌پی × ${domains} دامنه = <b>${total}</b> تست`,
     },
@@ -1579,7 +1625,11 @@ googlevideo.com</textarea>
     const q = (filterText || '').toLowerCase();
     operatorListEl.innerHTML = OPERATORS_LIST
       .filter(op => op.fa.includes(filterText || '') || op.en.toLowerCase().includes(q))
-      .map(op => `<div class="operator-item" data-operator="${escapeHtml(operatorKey(op))}">${escapeHtml(operatorLabel(op))}</div>`)
+      .map(op => {
+        const key = operatorKey(op);
+        const isCurrent = key === userOperator;
+        return `<div class="operator-item${isCurrent ? ' current' : ''}" data-operator="${escapeHtml(key)}">${escapeHtml(operatorLabel(op))}${isCurrent ? ' ✓' : ''}</div>`;
+      })
       .join('');
   }
   operatorSearchEl.addEventListener('input', () => renderOperatorList(operatorSearchEl.value));
@@ -1627,7 +1677,7 @@ googlevideo.com</textarea>
     'Sharif University Of Technology': 'دانشگاه صنعتی شریف',
     'ANDISHE SABZ KHAZAR CO. P.J.S.': 'شرکت اندیشه سبز خزر',
     'Bozorg Net-e Aria': 'بزرگ‌نت آریا',
-    'IRIB (Islamic Republic of Iran Broadcasting)': 'صداوسیمای ج.ا ایران',
+    'IRIB (Islamic Republic of Iran Broadcasting)': 'صداوسیمای جمهوری اسلامی ایران',
     'Green Web Samaneh Novin PJSC': 'شرکت گرین وب سامانه نوین',
     'Vandad Vira Hooman LLC': 'شرکت ونداد ویرا هومن',
     'Pejvak Ertebatat Atiyeh Roshan Company (P.J.S.)': 'شرکت پژواک ارتباطات آتیه روشن',
@@ -1675,12 +1725,20 @@ googlevideo.com</textarea>
   const publicDnsTab = el('publicDnsTab');
   const providerListEl = el('providerList');
   const providerSearchEl = el('providerSearch');
-  const selectedRangesBox = el('selectedRangesBox');
+  const openScanOrderBtn = el('openScanOrderBtn');
+  const scanOrderCount = el('scanOrderCount');
+  const scanOrderModal = el('scanOrderModal');
   const selectedRangesList = el('selectedRangesList');
   const maxIpsEl = el('maxIps');
   const orderSeqBtn = el('orderSeqBtn');
   const orderRandBtn = el('orderRandBtn');
   const publicDnsListEl = el('publicDnsList');
+
+  openScanOrderBtn.addEventListener('click', () => {
+    renderSelectedRanges();
+    scanOrderModal.style.display = 'flex';
+  });
+  el('scanOrderDoneBtn').addEventListener('click', () => { scanOrderModal.style.display = 'none'; });
 
   function activateTab(mode) {
     dnsSourceMode = mode;
@@ -1832,10 +1890,12 @@ googlevideo.com</textarea>
   function renderSelectedRanges() {
     updateTestsEstimate();
     if (selectedProviders.length === 0) {
-      selectedRangesBox.style.display = 'none';
+      openScanOrderBtn.style.display = 'none';
+      scanOrderModal.style.display = 'none';
       return;
     }
-    selectedRangesBox.style.display = 'block';
+    openScanOrderBtn.style.display = 'inline-block';
+    scanOrderCount.textContent = `(${selectedProviders.length})`;
     selectedRangesList.innerHTML = selectedProviders.map((sp, i) => {
       const p = providers.find(pp => pp.name === sp.name);
       const total = p ? p.ranges.length : sp.ranges.size;
@@ -1961,7 +2021,7 @@ googlevideo.com</textarea>
     if (dnsSourceMode === 'providers') {
       const rangeCidrs = collectOrderedRanges();
       if (!rangeCidrs.length) return 0;
-      const cap = Math.max(10, Math.min(1000, parseInt(maxIpsEl.value, 10) || 150));
+      const cap = Math.max(10, parseInt(maxIpsEl.value, 10) || 150);
       let capacity = 0;
       for (const cidr of rangeCidrs) {
         try { capacity += cidrToIntRange(cidr).size; } catch (e) { /* skip invalid */ }
@@ -2049,7 +2109,7 @@ googlevideo.com</textarea>
     if (dnsSourceMode === 'providers') {
       const rangeCidrs = collectOrderedRanges();
       if (rangeCidrs.length === 0) { alert(t('noProvidersSelected')); return; }
-      const cap = Math.max(10, Math.min(1000, parseInt(maxIpsEl.value, 10) || 150));
+      const cap = Math.max(10, parseInt(maxIpsEl.value, 10) || 150);
       servers = generateCandidateIps(rangeCidrs, orderMode, cap);
     } else if (dnsSourceMode === 'publicdns') {
       servers = Array.from(selectedPublicDns);
@@ -2058,7 +2118,6 @@ googlevideo.com</textarea>
     }
     const domains = parseList(el('domainList').value);
     if (!servers.length || !domains.length) { alert(t('alertNeedServerDomain')); return; }
-    if (servers.length > 1000) { alert(t('alertTooManyServers', servers.length, 1000)); return; }
 
     const rounds = Math.max(1, parseInt(el('rounds').value, 10) || 4);
     const timeout = Math.max(1, parseFloat(el('timeoutS').value) || 3);
@@ -2574,12 +2633,8 @@ googlevideo.com</textarea>
   });
 
   runBtn.addEventListener('click', () => {
-    if (!userOperator) {
-      pendingRunAfterOperator = true;
-      openOperatorModal();
-      return;
-    }
-    runTests();
+    pendingRunAfterOperator = true;
+    openOperatorModal();
   });
   renderOperatorBadge();
 })();
